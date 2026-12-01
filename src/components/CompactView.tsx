@@ -1,5 +1,5 @@
 // 紧凑模式视图组件
-import { X, Maximize2 } from 'lucide-react';
+import { AudioLines, MousePointer2, X, Maximize2 } from 'lucide-react';
 import type { PromptMode } from '../store/config';
 
 interface CompactViewProps {
@@ -57,7 +57,7 @@ function renderHighlightedText(text: string): React.ReactNode {
   const parts = text.split(/(【[^】]*】)/g);
   return parts.map((part, i) => {
     if (part.startsWith('【') && part.endsWith('】')) {
-      return <span key={i} className="text-amber-600 font-semibold">{part.slice(1, -1)}</span>;
+      return <span key={i} className="text-cue-600 font-semibold">{part.slice(1, -1)}</span>;
     }
     return <span key={i}>{part}</span>;
   });
@@ -85,24 +85,21 @@ export default function CompactView({
 
   const cheatParsed = isCheat && latestAIMessage ? parseCheatContent(latestAIMessage) : null;
 
-  const handleDoubleClick = () => {
-    onExpand();
-  };
-
   // 标题区状态文本
   const statusLabel = targetPosition
     ? `${targetCompany ? targetCompany + ' · ' : ''}${targetPosition}`
     : '紧凑模式';
 
   return (
-    <div className="compact-view flex flex-col w-full h-full bg-amber-50 text-amber-900 overflow-hidden rounded-2xl">
+    <div className="compact-view w-full h-full bg-white text-cue-900 overflow-hidden rounded-xl border border-cue-200">
       {/* 精简标题栏 */}
       <div
         data-tauri-drag-region
-        className="flex items-center justify-between h-7 px-2 bg-amber-100/80 border-b border-amber-200 select-none shrink-0"
+        className="flex items-center justify-between h-8 px-2 bg-cue-50 border-b border-cue-200 select-none shrink-0"
       >
         {/* 左侧拖拽区域 — 显示状态指示器 */}
         <div data-tauri-drag-region className="flex-1 h-full flex items-center gap-1.5 min-w-0">
+          <AudioLines size={15} className="pointer-events-none text-cue-600" />
           {/* 录音指示灯 */}
           {isRecording && (
             <span className="flex-shrink-0 w-2 h-2 rounded-full bg-red-500 animate-pulse" title="录音中" />
@@ -113,14 +110,14 @@ export default function CompactView({
           )}
           {/* 流式生成中光标 */}
           {isStreaming && !isRecording && (
-            <span className="text-[10px] text-amber-500">生成中</span>
+            <span className="text-[10px] text-cue-500">生成中</span>
           )}
           {/* 面试官模式标记 */}
           {isInterviewMode && (
-            <span className="text-[10px] px-1 py-0.5 rounded bg-amber-200/50 text-amber-700">面试官</span>
+            <span className="text-[10px] px-1 py-0.5 rounded bg-cue-200/50 text-cue-700">面试官</span>
           )}
           {/* 目标信息 */}
-          <span className="text-[10px] text-amber-600/60 truncate">{statusLabel}</span>
+          <span className="text-[10px] text-cue-500 truncate">{statusLabel}</span>
         </div>
 
         {/* 右侧按钮 */}
@@ -128,61 +125,56 @@ export default function CompactView({
           {/* 展开按钮 */}
           <button
             onClick={onExpand}
-            className="flex items-center justify-center w-5 h-5 rounded hover:bg-amber-200/50 transition-colors duration-150"
+            className="flex items-center justify-center w-7 h-7 rounded hover:bg-cue-200/50 transition-colors duration-150"
             title="展开为完整模式"
           >
-            <Maximize2 className="w-3 h-3 text-amber-700" />
+            <Maximize2 className="w-3 h-3 text-cue-700" />
           </button>
 
           {/* 穿透模式开关 */}
           <button
             onClick={onTogglePassthrough}
-            className={`flex items-center justify-center w-5 h-5 rounded transition-colors ${
+            aria-pressed={passthroughActive}
+            className={`flex items-center justify-center w-7 h-7 rounded transition-colors ${
               passthroughActive 
-                ? 'bg-amber-600 text-white' 
-                : 'text-amber-700 hover:bg-amber-200/50'
+                ? 'bg-cue-600 text-white'
+                : 'text-cue-700 hover:bg-cue-200/50'
             }`}
             title={passthroughActive ? '点击穿透：开启' : '点击穿透：关闭'}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
-              {passthroughActive ? (
-                <path d="M6.672 1.911a1 1 0 10-1.932.518l.259.966a1 1 0 001.932-.518l-.26-.966zM2.429 4.74a1 1 0 10-.517 1.932l.966.259a1 1 0 00.517-1.932l-.966-.26zm8.814-.569a1 1 0 00-1.415-1.414l-.707.707a1 1 0 101.414 1.415l.708-.708zm-7.071 7.072l.707-.708A1 1 0 003.465 9.12l-.708.707a1 1 0 001.415 1.415zm3.2-5.171a1 1 0 00-1.3 1.3l4 10a1 1 0 001.823.075l1.38-2.759 3.018 3.02a1 1 0 001.414-1.415l-3.019-3.02 2.76-1.379a1 1 0 00-.076-1.822l-10-4z" strokeDasharray="3 2" />
-              ) : (
-                <path fillRule="evenodd" d="M6.672 1.911a1 1 0 10-1.932.518l.259.966a1 1 0 001.932-.518l-.26-.966zM2.429 4.74a1 1 0 10-.517 1.932l.966.259a1 1 0 00.517-1.932l-.966-.26zm8.814-.569a1 1 0 00-1.415-1.414l-.707.707a1 1 0 101.414 1.415l.708-.708zm-7.071 7.072l.707-.708A1 1 0 003.465 9.12l-.708.707a1 1 0 001.415 1.415zm3.2-5.171a1 1 0 00-1.3 1.3l4 10a1 1 0 001.823.075l1.38-2.759 3.018 3.02a1 1 0 001.414-1.415l-3.019-3.02 2.76-1.379a1 1 0 00-.076-1.822l-10-4z" clipRule="evenodd" />
-              )}
-            </svg>
+            <MousePointer2 size={13} />
           </button>
 
           {/* 关闭按钮 */}
           <button
             onClick={onClose}
-            className="flex items-center justify-center w-5 h-5 rounded hover:bg-red-900/30 transition-colors duration-150"
+            className="flex items-center justify-center w-7 h-7 rounded hover:bg-red-900/30 transition-colors duration-150"
             title="关闭"
           >
-            <X className="w-3 h-3 text-amber-700 hover:text-red-500" />
+            <X className="w-3 h-3 text-cue-700 hover:text-red-500" />
           </button>
         </div>
       </div>
 
       {/* 内容区域 */}
       <div
-        data-interactive="true"
+        data-interactive={latestAIMessage ? true : undefined}
         className="compact-content flex-1 overflow-y-auto p-3 scrollbar-hide"
-        onDoubleClick={handleDoubleClick}
+        onDoubleClick={onExpand}
       >
         {latestAIMessage ? (
-          <div className="text-sm leading-relaxed text-amber-900">
+          <div className="text-sm leading-relaxed text-cue-900">
             {cheatParsed ? (
               // cheat 模式：摘要 + 要点列表，【】内高亮
               <div className="space-y-1.5">
-                <p className="font-semibold text-amber-950">
+                <p className="font-semibold text-cue-950">
                   {renderHighlightedText(cheatParsed.summary)}
                 </p>
                 <ul className="space-y-1">
                   {cheatParsed.bullets.map((bullet, i) => (
                     <li key={i} className="flex items-start gap-1.5">
-                      <span className="text-amber-500 mt-0.5 text-xs">&#8226;</span>
-                      <span className="text-amber-800">{renderHighlightedText(bullet)}</span>
+                      <span className="text-cue-500 mt-0.5 text-xs">&#8226;</span>
+                      <span className="text-cue-800">{renderHighlightedText(bullet)}</span>
                     </li>
                   ))}
                 </ul>
@@ -193,16 +185,16 @@ export default function CompactView({
             )}
             {!cheatParsed && isStreaming && <span className="streaming-cursor" />}
             {isTruncated && (
-              <span
+              <button
                 onClick={onExpand}
-                className="ml-1 text-amber-600 hover:text-amber-700 cursor-pointer underline underline-offset-2"
+                className="ml-1 text-cue-600 hover:text-cue-700 cursor-pointer underline underline-offset-2"
               >
                 展开查看完整回答
-              </span>
+              </button>
             )}
           </div>
         ) : (
-          <div className="flex items-center justify-center h-full text-sm text-amber-600/70">
+          <div className="flex items-center justify-center h-full text-sm text-cue-600/70">
             {isStreaming ? (
               <span className="streaming-cursor">正在生成...</span>
             ) : (

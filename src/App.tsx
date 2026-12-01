@@ -1,24 +1,14 @@
-import { useState, useRef, useEffect, useCallback, useMemo, lazy } from "react";
-import { Send, Minus, X, Settings, Mic, Square, Keyboard, Camera, ChevronDown, Plus, History, Download, StopCircle, PlayCircle, Clock, Search, Database, Zap, UserCircle } from "lucide-react";
-// 懒加载非核心面板
-const SettingsPanel = lazy(() => 
-  import("./components/SettingsPanel").then(m => ({ default: m.SettingsPanel }))
-);
-const ShortcutSettingsPanel = lazy(() => 
-  import("./components/ShortcutSettingsPanel").then(m => ({ default: m.ShortcutSettingsPanel }))
-);
-const SessionList = lazy(() => 
-  import("./components/SessionList").then(m => ({ default: m.default }))
-);
-const ExportDialog = lazy(() => 
-  import("./components/export/ExportDialog").then(m => ({ default: m.ExportDialog }))
-);
-const ReviewDialog = lazy(() => 
-  import("./components/review/ReviewDialog").then(m => ({ default: m.ReviewDialog }))
-);
-const CodeEditorPanel = lazy(() => 
-  import("./components/CodeEditorPanel").then(m => ({ default: m.CodeEditorPanel }))
-);
+import { useState, useRef, useEffect, useCallback, useMemo, lazy, Suspense } from "react";
+import { AudioLines, BriefcaseBusiness, ChevronDown, Clock, Code2, Download, Keyboard, Minimize2, Monitor, MousePointer2, Settings, UserRound, Zap } from "lucide-react";
+import { WorkspaceNavigation, workspaceViews, type WorkspaceView } from "./components/workspace/WorkspaceNavigation";
+import { WorkspaceHeader, type WorkspaceAction } from "./components/workspace/WorkspaceHeader";
+import { WorkspaceWelcome } from "./components/workspace/WorkspaceWelcome";
+import { WorkspaceComposer } from "./components/workspace/WorkspaceComposer";
+import {
+  LazyCodeEditorPanel as CodeEditorPanel, LazyExportDialog as ExportDialog,
+  LazyReviewDialog as ReviewDialog, LazySessionList as SessionList,
+  LazySettingsPanel as SettingsPanel, LazyShortcutSettingsPanel as ShortcutSettingsPanel, LoadingFallback,
+} from "./components/lazy/LazyFeatureGateway";
 const KnowledgeBasePanel = lazy(() =>
   import("./components/KnowledgeBasePanel").then(m => ({ default: m.KnowledgeBasePanel }))
 );
@@ -28,10 +18,8 @@ const MemoryManagementPanel = lazy(() =>
 import CompactView from "./components/CompactView";
 import { MessageContent } from "./components/MessageContent";
 import { MessageCitations } from "./components/MessageCitations";
-import { NetworkStatusIndicator } from "./components/NetworkStatusIndicator";
 import { FriendlyErrorCard } from "./components/FriendlyErrorCard";
-import WaveformVisualizer from "./components/WaveformVisualizer";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { recognizeSpeech, getSpeechErrorMessage } from "./services/speechRecognition";
 import {
   buildScreenshotFollowUpPrompt,
@@ -42,7 +30,7 @@ import {
   buildContextHistory,
   normalizePlainText,
 } from "./services/aiChat";
-import { loadConfig, saveConfig, PromptMode, getPromptMode, QuestionTiming, type AppConfig } from "./store/config";
+import { loadConfig, saveConfig, PromptMode, getPromptMode, QuestionTiming, type AppConfig, type InterviewBackground } from "./store/config";
 import { bootstrap } from "./bootstrap/bootstrapCoordinator";
 import { createLogger } from "./services/logger";
 import { InterviewSetupDialog } from './components/InterviewSetupDialog';
@@ -101,6 +89,7 @@ interface RequestAssistantReplyOptions {
   responseTimeMs?: number;
   baseMessages?: Message[];
   persistUserMessage?: boolean;
+  /** 省略时沿用当前会话。显式 null 让开场白创建新会话，避免读到旧的 React 状态。 */
   sessionId?: string | null;
   retrievalQuery?: string;
   fallbackCitations?: CitationMetadata[];
@@ -186,6 +175,7 @@ async function getKnowledgeReadyState(): Promise<boolean | null> {
 const log = createLogger('App');
 
 function App() {
+  const desktop = isTauri();
   // 网络韧性状态管理
   const networkResilience = useNetworkResilience();
   
@@ -211,17 +201,12 @@ function App() {
   }, []);
 
   // 消息列表状态
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: generateId(),
-      role: "assistant",
-      content: "你好，我是你的面试助手。输入面试官的问题，我会帮你生成回答要点。\n\n点击 🎤 按钮可以录制电脑播放的音频。",
-      timestamp: Date.now(),
-    },
-  ]);
-  
+  // 欢迎页只负责选择练习题，不把引导文案放入搜索、导出或模型上下文。
+  const [messages, setMessages] = useState<Message[]>([]);
+
   // 输入框状态
   const [input, setInput] = useState("");
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   
   // 是否正在生成回复
   const [isGenerating, setIsGenerating] = useState(false);
@@ -233,8 +218,17 @@ function App() {
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
   
   // 当前视图：主界面 | 设置页面 | 快捷键设置 | 会话历史 | 知识库
-  const [currentView, setCurrentView] = useState<'main' | 'settings' | 'shortcuts' | 'sessions' | 'knowledge' | 'memory'>('main');
+  const [currentView, setCurrentView] = useState<WorkspaceView>('main');
   
+  // 加载历史和面试背景都跨 IPC；切页或新建后，旧请求不能重新打开刚离开的页面。
+  const viewRevision = useRef(0);
+  const changeView = useCallback((view: WorkspaceView) => {
+    viewRevision.current += 1;
+    setCurrentView(view);
+  }, []);
+  const returnToWorkspace = useCallback(() => changeView('main'), [changeView]);
+  const historyQueryRevision = useRef(0);
+
   // 会话列表状态
   const [sessions, setSessions] = useState<Session[]>([]);
   
@@ -251,7 +245,12 @@ function App() {
   const [isInterviewEnded, setIsInterviewEnded] = useState(false);
   
   // 面试设置对话框
-  const [showInterviewSetup, setShowInterviewSetup] = useState(false);
+  const [setupBackground, setSetupBackground] = useState<InterviewBackground | null>(null);
+  const openInterviewSetup = async () => {
+    const revision = ++viewRevision.current;
+    const { interviewBackground } = await loadConfig();
+    if (revision === viewRevision.current) setSetupBackground(interviewBackground);
+  };
   // 当前面试的 JD 和简历（用于复盘功能）
   const [_interviewJd, setInterviewJd] = useState('');
   const [_interviewResume, setInterviewResume] = useState('');
@@ -266,6 +265,11 @@ function App() {
   
   // Prompt 模式状态
   const [promptMode, setPromptMode] = useState<PromptMode>('assistant');
+  const modeSelected = useRef(false);
+  const selectPromptMode = (mode: PromptMode) => {
+    modeSelected.current = true;
+    setPromptMode(mode);
+  };
   
   // 会话恢复/切换时间戳（用于上下文隔离）
   const [sessionResumeTimestamp, setSessionResumeTimestamp] = useState<number>(Date.now());
@@ -456,7 +460,7 @@ function App() {
     setIsGenerating(true);
     networkResilience.setWaiting(assistantId);
 
-    let sessionId = options.sessionId ?? currentSessionId;
+    let sessionId = options.sessionId === undefined ? currentSessionId : options.sessionId;
     let isNewSession = false;
 
     try {
@@ -725,23 +729,6 @@ function App() {
     }
   }, [isNearBottom, updateAutoScroll]);
 
-  // 检测用户向上滚动：暂停自动滚动
-  const handleWheel = useCallback((e: WheelEvent) => {
-    // deltaY < 0 表示向上滚动
-    if (e.deltaY < 0 && autoScrollEnabledRef.current) {
-      updateAutoScroll(false);
-    }
-  }, [updateAutoScroll]);
-
-  // 绑定 wheel 事件监听器
-  useEffect(() => {
-    const scrollElement = scrollRef.current;
-    if (scrollElement) {
-      scrollElement.addEventListener('wheel', handleWheel);
-      return () => scrollElement.removeEventListener('wheel', handleWheel);
-    }
-  }, [handleWheel]);
-
   // 会话切换时清空降级模型列表，确保新会话重新探测所有模型
   useEffect(() => {
     setDegradedModels(new Set());
@@ -749,10 +736,10 @@ function App() {
 
   // 自动滚动到底部（使用 ref 检查，避免竞态）
   useEffect(() => {
-    if (scrollRef.current && autoScrollEnabledRef.current) {
+    if (messages.length && scrollRef.current && autoScrollEnabledRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages]);
+  }, [messages, compactMode, currentView]);
 
   // 录音状态轮询
   useEffect(() => {
@@ -806,6 +793,11 @@ function App() {
 
   // 启动时执行统一编排
   useEffect(() => {
+    // Vite 预览可以编辑本地配置，窗口、快捷键和数据库只在桌面运行时初始化。
+    if (!desktop) {
+      void loadConfig().then(config => { if (!modeSelected.current) setPromptMode(getPromptMode(config)); });
+      return;
+    }
     // 定义快捷键处理器
     const shortcutHandlers = {
       toggleRecording: () => toggleRecordingRef.current(),
@@ -835,20 +827,21 @@ function App() {
       },
     };
 
-    // 执行启动编排
+    const startupView = viewRevision.current;
+    let mounted = true;
+    // 在启动恢复期间用户可能已主动新建或选择会话，迟到的历史记录不可覆盖它。
     async function runBootstrap() {
       try {
         const { snapshot, lastSession } = await bootstrap(shortcutHandlers);
-
-        // 同步 promptMode 状态
-        setPromptMode(snapshot.promptMode);
-
-        // 同步紧凑模式状态
-        setCompactModeState(snapshot.compactModeEnabled);
+        if (!mounted) return;
+        // 切页面会放弃待恢复的会话，但配置仍要生效，除非用户已经显式选择了模式。
+        if (!modeSelected.current) setPromptMode(snapshot.promptMode);
+        setCompactModeState(isCompactMode());
 
         // 如果有最近会话，恢复消息
-        if (lastSession) {
+        if (lastSession && startupView === viewRevision.current) {
           const msgs = await getSessionMessages(lastSession.id);
+          if (!mounted || startupView !== viewRevision.current) return;
           setMessages(msgs.map(m => ({
             id: generateId(),
             role: m.role as 'user' | 'assistant',
@@ -869,15 +862,17 @@ function App() {
 
     // 组件卸载时清理资源
     return () => {
+      mounted = false;
       cleanupHoverRestore();
       cleanupPassthrough();
     };
-  }, []);
+  }, [desktop]);
 
   // 注册窗口移动/缩放事件，保存窗口位置
   useEffect(() => {
+    if (!desktop) return;
     const mainWindow = getCurrentWindow();
-    
+
     const unlistenMove = mainWindow.onMoved(() => {
       saveWindowBounds(); // 根据 compactMode 状态自动传入正确的 mode
     });
@@ -890,11 +885,11 @@ function App() {
       unlistenMove.then(fn => fn());
       unlistenResize.then(fn => fn());
     };
-  }, []);
+  }, [desktop]);
 
   // 发送消息并调用 AI 生成回答
   const handleSend = async () => {
-    if (!input.trim()) return;
+    if (!input.trim() || !desktop || isRecording || (promptMode === 'interviewer' && isInterviewEnded)) return;
 
     if (isGenerating) {
       await stopActiveResponse();
@@ -929,22 +924,6 @@ function App() {
     await requestAssistantReply(question, requestText, imageBase64, responseTimeMs);
   };
 
-  // 新建会话（清空消息并重置会话 ID，延迟创建）
-  const handleClear = () => {
-    setMessages([]);
-    setCurrentSessionId(null);
-    setLatestScreenshotContext(null);
-    setIsInterviewStarted(false);
-    setIsInterviewEnded(false);
-    // 清理计时状态
-    setQuestionTimings([]);
-    setCurrentQuestionAskedAt(null);
-    setCurrentQuestionIndex(0);
-    setElapsedSeconds(0);
-    setInterviewJd('');
-    setInterviewResume('');
-  };
-
   // 获取最新 AI 回答（用于紧凑模式显示）
   const latestAIMessage = useMemo(() => {
     if (!messages || messages.length === 0) return null;
@@ -956,17 +935,6 @@ function App() {
     }
     return null;
   }, [messages]);
-
-  // 打开会话列表（按当前模式筛选）
-  const handleOpenSessions = async () => {
-    try {
-      const sessionList = await listSessions(promptMode);
-      setSessions(sessionList);
-      setCurrentView('sessions');
-    } catch (error) {
-      log.error('Failed to load sessions:', error);
-    }
-  };
 
   // 打开导出对话框
   const handleOpenExport = () => {
@@ -1041,11 +1009,12 @@ function App() {
 
   // 面试设置提交处理
   const handleInterviewSetupSubmit = async (jd: string, resume: string, company: string, position: string) => {
+    const revision = ++viewRevision.current;
     setInterviewJd(jd);
     setInterviewResume(resume);
     setInterviewCompany(company);
     setInterviewPosition(position);
-    setShowInterviewSetup(false);
+    setSetupBackground(null);
 
     // 更新 config 的 interviewBackground，三种模式共用此背景信息
     const config = await loadConfig();
@@ -1063,9 +1032,7 @@ function App() {
 
     // 面试官模式：启动模拟面试（清空会话 + 自动发开场白）
     // 其他模式：仅保存背景信息，不影响当前会话，后续回复自动注入
-    if (promptMode !== 'interviewer') {
-      return;
-    }
+    if (promptMode !== 'interviewer' || !desktop || revision !== viewRevision.current) return;
 
     setIsInterviewStarted(true);
     setQuestionTimings([]);
@@ -1080,7 +1047,7 @@ function App() {
 
     // 自动发送面试开始消息，触发 AI 面试官的开场白
     const triggerMessage = "你好面试官，我已准备好，请开始面试。";
-    await requestAssistantReply(triggerMessage, triggerMessage, undefined);
+    await requestAssistantReply(triggerMessage, triggerMessage, undefined, undefined, { sessionId: null, baseMessages: [] });
   };
 
   // 关闭复盘对话框
@@ -1090,49 +1057,33 @@ function App() {
     setReviewSessionTitle('');
   };
 
-  // 打开设置页面（紧凑模式下自动切换回完整模式）
-  const handleOpenSettings = async () => {
+  const navigate = async (view: WorkspaceView) => {
+    if (view === currentView) return;
     if (compactMode) {
       await setCompactMode(false);
       setCompactModeState(false);
     }
-    setCurrentView('settings');
-  };
-
-  const handleOpenKnowledgeBases = async () => {
-    if (compactMode) {
-      await setCompactMode(false);
-      setCompactModeState(false);
+    changeView(view);
+    if (!desktop) return;
+    if (view === 'knowledge') {
+      clearRagError();
+      await refreshKnowledgeBases().catch(error => log.error('加载知识库失败:', error));
     }
-    clearRagError();
-    setCurrentView('knowledge');
-    try {
-      await refreshKnowledgeBases();
-    } catch (error) {
-      log.error('Failed to load knowledge bases:', error);
+    if (view === 'sessions') {
+      await handleSearchSessions('');
     }
-  };
-
-  const handleOpenMemoryManagement = () => {
-    if (compactMode) {
-      setCompactModeState(false);
-    }
-    setCurrentView('memory');
-  };
-
-  // 打开快捷键设置（紧凑模式下自动切换回完整模式）
-  const handleOpenShortcuts = async () => {
-    if (compactMode) {
-      await setCompactMode(false);
-      setCompactModeState(false);
-    }
-    setCurrentView('shortcuts');
   };
 
   // 选择会话
   const handleSelectSession = async (session: Session) => {
+    const revision = ++viewRevision.current;
     try {
       const msgs = await getSessionMessages(session.id);
+      if (revision !== viewRevision.current) return;
+      if (session.id !== currentSessionId) {
+        setInput('');
+        setLatestScreenshotContext(null);
+      }
       setMessages(msgs.map(m => ({
         id: generateId(),
         role: m.role as 'user' | 'assistant',
@@ -1141,7 +1092,7 @@ function App() {
       })));
       setCurrentSessionId(session.id);
       // 同步 promptMode 到该会话的模式
-      setPromptMode((session.prompt_mode as PromptMode) || 'assistant');
+      selectPromptMode((session.prompt_mode as PromptMode) || 'assistant');
       // 记录切换时间戳（用于上下文隔离）
       setSessionResumeTimestamp(Date.now());
       // 默认为“面试未开始”状态
@@ -1154,7 +1105,7 @@ function App() {
       setElapsedSeconds(0);
       setInterviewJd('');
       setInterviewResume('');
-      setCurrentView('main');
+      returnToWorkspace();
     } catch (error) {
       log.error('Failed to load session messages:', error);
     }
@@ -1179,21 +1130,21 @@ function App() {
 
   // 搜索会话（按当前模式筛选）
   const handleSearchSessions = async (keyword: string) => {
+    const revision = ++historyQueryRevision.current;
     try {
-      if (keyword.trim()) {
-        const results = await searchSessions(keyword, promptMode);
-        setSessions(results);
-      } else {
-        const sessionList = await listSessions(promptMode);
-        setSessions(sessionList);
-      }
+      const matches = keyword.trim() ? await searchSessions(keyword, promptMode) : await listSessions(promptMode);
+      if (revision === historyQueryRevision.current) setSessions(matches);
     } catch (error) {
       log.error('Failed to search sessions:', error);
     }
   };
 
-  // 新建会话（从会话列表触发）
-  const handleNewSessionFromList = () => {
+  const handleNewSession = () => {
+    if (isRecording || isGenerating) return;
+    setInput('');
+    messageSearch.closeSearch();
+    updateAutoScroll(true);
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
     setMessages([]);
     setCurrentSessionId(null);
     setLatestScreenshotContext(null);
@@ -1208,15 +1159,7 @@ function App() {
     setElapsedSeconds(0);
     setInterviewJd('');
     setInterviewResume('');
-    setCurrentView('main');
-  };
-
-  // 处理键盘事件
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
-    }
+    returnToWorkspace();
   };
 
   // 开始/停止录音
@@ -1569,6 +1512,7 @@ function App() {
   // 搜索功能：Ctrl+F 快捷键
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (currentView !== 'main' || compactMode || setupBackground || exportDialogOpen || reviewDialogOpen) return;
       // Ctrl+F 或 Cmd+F 打开搜索
       if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
         e.preventDefault();
@@ -1587,24 +1531,25 @@ function App() {
     
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [messageSearch]);
+  }, [currentView, compactMode, setupBackground, exportDialogOpen, reviewDialogOpen, messageSearch]);
 
   // 搜索功能：关键词变化时执行搜索（防抖）
+  const { isSearchOpen, keyword, executeSearch, results, currentIndex, getCurrentMessageId } = messageSearch;
   useEffect(() => {
-    if (!messageSearch.keyword) return;
+    if (!isSearchOpen) return;
     
     const timer = setTimeout(() => {
-      messageSearch.executeSearch(messages);
+      executeSearch(messages);
     }, 200);
     
     return () => clearTimeout(timer);
-  }, [messageSearch.keyword, messages, messageSearch]);
+  }, [isSearchOpen, keyword, messages, executeSearch]);
 
   // 搜索功能：当前焦点变化时滚动
   useEffect(() => {
-    if (!messageSearch.isSearchOpen) return;
-    
-    const messageId = messageSearch.getCurrentMessageId();
+    if (!isSearchOpen) return;
+
+    const messageId = getCurrentMessageId();
     if (messageId) {
       // 暂停自动滚动
       updateAutoScroll(false);
@@ -1618,7 +1563,7 @@ function App() {
       // 设置冷却时间，避免立即恢复自动滚动
       scrollCooldownRef.current = Date.now() + 2000;
     }
-  }, [messageSearch.currentIndex, messageSearch.isSearchOpen, messageSearch]);
+  }, [currentIndex, isSearchOpen, results, getCurrentMessageId, updateAutoScroll]);
 
   // 最小化窗口
   const handleMinimize = async () => {
@@ -1654,554 +1599,333 @@ function App() {
   // 紧凑模式渲染
   if (compactMode && currentView === 'main') {
     return (
-      <div className="relative flex flex-col w-full h-full bg-amber-50 text-amber-900 overflow-hidden rounded-2xl">
-        <CompactView
-          latestAIMessage={latestAIMessage}
-          isStreaming={isGenerating}
-          onExpand={handleToggleCompactMode}
-          onClose={handleClose}
-          passthroughActive={passthroughActive}
-          promptMode={promptMode}
-          isRecording={isRecording}
-          recordingDuration={recordingDuration}
-          targetPosition={_interviewPosition || undefined}
-          targetCompany={_interviewCompany || undefined}
-          isInterviewMode={isInterviewStarted}
-          onTogglePassthrough={async () => {
-            const newState = await togglePassthrough();
-            setPassthroughActive(newState);
-          }}
-        />
-      </div>
+      <CompactView
+        latestAIMessage={latestAIMessage}
+        isStreaming={isGenerating}
+        onExpand={handleToggleCompactMode}
+        onClose={handleClose}
+        passthroughActive={passthroughActive}
+        promptMode={promptMode}
+        isRecording={isRecording}
+        recordingDuration={recordingDuration}
+        targetPosition={_interviewPosition || undefined}
+        targetCompany={_interviewCompany || undefined}
+        isInterviewMode={isInterviewStarted}
+        onTogglePassthrough={async () => {
+          const newState = await togglePassthrough();
+          setPassthroughActive(newState);
+        }}
+      />
     );
   }
 
-  return (
-    <div className="relative flex flex-col w-full h-full bg-amber-50 text-amber-900 overflow-hidden rounded-2xl">
-      {/* 自定义标题栏 - 支持拖拽 */}
-      <div
-        data-tauri-drag-region
-        className="flex items-center justify-between h-10 px-4 bg-amber-100/80 border-b border-amber-200 select-none"
-      >
-        {/* 左侧：窗口标题 */}
-        <div className="flex items-center gap-2">
-          <div className={`w-2 h-2 rounded-full ${isRecording ? 'bg-red-500 animate-pulse' : 'bg-amber-600/60'}`} />
-          <span className="text-xs font-medium text-amber-800 tracking-wide">
-            AI Cue
-          </span>
-          {/* 网络状态指示灯 */}
-          <NetworkStatusIndicator className="ml-1" />
-          {isRecording && (
-            <span className="text-xs text-red-400 font-mono ml-2">
-              ● {formatDuration(recordingDuration)}
-            </span>
-          )}
-        </div>
+  const busy = isRecording || isGenerating;
+  const ended = promptMode === 'interviewer' && isInterviewEnded;
+  const desktopData = ['sessions', 'knowledge', 'memory'].includes(currentView);
+  const actions: WorkspaceAction[] = [];
+  if (currentView === 'main') {
+    if (promptMode !== 'interviewer') {
+      actions.push({ label: '面试背景', icon: BriefcaseBusiness, run: openInterviewSetup });
+    }
+    actions.push(
+      { label: '代码编辑器', icon: Code2, pressed: codeEditor.showEditor, run: codeEditor.toggleEditor },
+      {
+        label: '导出当前会话',
+        icon: Download,
+        disabled: !currentSessionId || !messages.length,
+        run: handleOpenExport,
+      },
+      {
+        label: '极速模式',
+        icon: Zap,
+        pressed: promptMode === 'cheat',
+        run: async () => {
+          const config = await loadConfig();
+          const next = {
+            ...config,
+            promptTemplateId: config.promptTemplateId === 'cheat' ? 'tech' : 'cheat',
+          };
+          await saveConfig(next);
+          selectPromptMode(getPromptMode(next));
+        },
+      },
+    );
+    if (desktop) {
+      actions.push(
+        { label: '紧凑模式', icon: Minimize2, run: handleToggleCompactMode },
+        {
+          label: '点击穿透',
+          icon: MousePointer2,
+          pressed: passthroughActive,
+          run: async () => setPassthroughActive(await togglePassthrough()),
+        },
+      );
+    }
+  }
+  actions.push(
+    { label: '快捷键设置', icon: Keyboard, run: () => navigate('shortcuts'), narrowOnly: true },
+    { label: '设置', icon: Settings, run: () => navigate('settings'), narrowOnly: true },
+  );
 
-        {/* 右侧：窗口控制按钮 */}
-        <div className="flex items-center gap-1">
-          {/* 搜索按钮 */}
-          <button
-            onClick={() => messageSearch.openSearch()}
-            className={`flex items-center justify-center w-6 h-6 rounded transition-colors duration-150 ${
-              messageSearch.isSearchOpen 
-                ? 'bg-amber-600 text-white' 
-                : 'hover:bg-amber-200/50'
-            }`}
-            title="搜索消息 (Ctrl+F)"
-          >
-            <Search className="w-3.5 h-3.5 text-amber-700" />
-          </button>
-          {/* 新建会话按钮 */}
-          <button
-            onClick={handleClear}
-            className="flex items-center justify-center w-6 h-6 rounded hover:bg-amber-200/50 transition-colors duration-150"
-            title="新建会话"
-          >
-            <Plus className="w-3.5 h-3.5 text-amber-700" />
-          </button>
-          {/* 会话历史按钮 */}
-          <button
-            onClick={handleOpenSessions}
-            className="flex items-center justify-center w-6 h-6 rounded hover:bg-amber-200/50 transition-colors duration-150"
-            title="会话历史"
-          >
-            <History className="w-3.5 h-3.5 text-amber-700" />
-          </button>
-          <button
-            onClick={handleOpenKnowledgeBases}
-            className={`flex items-center justify-center w-6 h-6 rounded transition-colors duration-150 ${
-              currentView === 'knowledge'
-                ? 'bg-amber-600 text-white'
-                : 'hover:bg-amber-200/50'
-            }`}
-            title="知识库"
-          >
-            <Database className="w-3.5 h-3.5 text-amber-700" />
-          </button>
-          {/* 导出按钮 */}
-          <button
-            onClick={handleOpenExport}
-            disabled={!currentSessionId || messages.length === 0}
-            className="flex items-center justify-center w-6 h-6 rounded hover:bg-amber-200/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors duration-150"
-            title="导出当前会话"
-          >
-            <Download className="w-3.5 h-3.5 text-amber-700" />
-          </button>
-          {/* 面试背景：所有模式常驻，用于填写公司/岗位/JD/简历 */}
-          <button
-            onClick={() => setShowInterviewSetup(true)}
-            className={`flex items-center justify-center w-6 h-6 rounded transition-colors duration-150 ${
-              promptMode === 'interviewer' ? 'hidden' : 'hover:bg-amber-200/50'
-            }`}
-            title="面试背景（公司 / 岗位 / JD / 简历）"
-          >
-            <UserCircle className="w-3.5 h-3.5 text-amber-700" />
-          </button>
-          {/* 面试官模式：开始面试按钮 */}
-          {promptMode === 'interviewer' && !isInterviewStarted && !isInterviewEnded && (
-            <button
-              onClick={() => setShowInterviewSetup(true)}
-              className="flex items-center justify-center px-2 h-6 rounded hover:bg-green-200/50 transition-colors duration-150 gap-1"
-              title="开始面试"
-            >
-              <PlayCircle className="w-3.5 h-3.5 text-green-600" />
-              <span className="text-xs text-green-600 font-medium">开始</span>
-            </button>
-          )}
-          {/* 面试官模式：结束面试按钮 */}
-          {promptMode === 'interviewer' && isInterviewStarted && !isInterviewEnded && currentSessionId && (
-            <button
-              onClick={handleForceNextQuestion}
-              disabled={isGenerating}
-              className="flex items-center justify-center px-2 h-6 rounded hover:bg-amber-200/60 disabled:opacity-30 disabled:cursor-not-allowed transition-colors duration-150 gap-1"
-              title="下一题（卡题时使用）"
-            >
-              <PlayCircle className="w-3.5 h-3.5 text-amber-700" />
-              <span className="text-xs text-amber-700 font-medium">下一题</span>
-            </button>
-          )}
-          {promptMode === 'interviewer' && isInterviewStarted && !isInterviewEnded && currentSessionId && (
-            <button
-              onClick={handleEndInterview}
-              disabled={isGenerating}
-              className="flex items-center justify-center px-2 h-6 rounded hover:bg-red-200/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors duration-150 gap-1"
-              title="结束面试"
-            >
-              <StopCircle className="w-3.5 h-3.5 text-red-600" />
-              <span className="text-xs text-red-600 font-medium">结束</span>
-            </button>
-          )}
-          {/* 面试官模式：面试已结束 */}
-          {promptMode === 'interviewer' && isInterviewEnded && (
-            <span className="text-xs text-amber-500 px-2">面试已结束</span>
-          )}
-          {/* 代码编辑器切换按钮 */}
-          <button
-            onClick={() => codeEditor.toggleEditor()}
-            className={`flex items-center justify-center w-6 h-6 rounded transition-colors duration-150 ${
-              codeEditor.showEditor 
-                ? 'bg-amber-600 text-white' 
-                : 'hover:bg-amber-200/50'
-            }`}
-            title={codeEditor.showEditor ? '关闭代码编辑器' : '打开代码编辑器'}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-amber-700" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M12.316 3.051a1 1 0 01.633 1.265l-4 12a1 1 0 11-1.898-.632l4-12a1 1 0 011.265-.633zM5.707 6.293a1 1 0 010 1.414L3.414 10l2.293 2.293a1 1 0 11-1.414 1.414l-3-3a1 1 0 010-1.414l3-3a1 1 0 011.414 0zm8.586 0a1 1 0 011.414 0l3 3a1 1 0 010 1.414l-3 3a1 1 0 11-1.414-1.414L16.586 10l-2.293-2.293a1 1 0 010-1.414z" clipRule="evenodd" />
-            </svg>
-          </button>
-          {/* 穿透模式切换按钮 */}
-          <button
-            onClick={async () => {
-              const newState = await togglePassthrough();
-              setPassthroughActive(newState);
-            }}
-            className={`p-1 rounded transition-colors ${
-              passthroughActive 
-                ? 'bg-amber-600 text-white' 
-                : 'text-amber-700 hover:bg-amber-200/50'
-            }`}
-            title={passthroughActive ? '点击穿透：开启' : '点击穿透：关闭'}
-          >
-            {/* 鼠标指针图标 */}
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
-              {passthroughActive ? (
-                // 虚线鼠标指针（穿透开启）
-                <path d="M6.672 1.911a1 1 0 10-1.932.518l.259.966a1 1 0 001.932-.518l-.26-.966zM2.429 4.74a1 1 0 10-.517 1.932l.966.259a1 1 0 00.517-1.932l-.966-.26zm8.814-.569a1 1 0 00-1.415-1.414l-.707.707a1 1 0 101.414 1.415l.708-.708zm-7.071 7.072l.707-.708A1 1 0 003.465 9.12l-.708.707a1 1 0 001.415 1.415zm3.2-5.171a1 1 0 00-1.3 1.3l4 10a1 1 0 001.823.075l1.38-2.759 3.018 3.02a1 1 0 001.414-1.415l-3.019-3.02 2.76-1.379a1 1 0 00-.076-1.822l-10-4z" strokeDasharray="3 2" />
-              ) : (
-                // 实心鼠标指针（穿透关闭）
-                <path fillRule="evenodd" d="M6.672 1.911a1 1 0 10-1.932.518l.259.966a1 1 0 001.932-.518l-.26-.966zM2.429 4.74a1 1 0 10-.517 1.932l.966.259a1 1 0 00.517-1.932l-.966-.26zm8.814-.569a1 1 0 00-1.415-1.414l-.707.707a1 1 0 101.414 1.415l.708-.708zm-7.071 7.072l.707-.708A1 1 0 003.465 9.12l-.708.707a1 1 0 001.415 1.415zm3.2-5.171a1 1 0 00-1.3 1.3l4 10a1 1 0 001.823.075l1.38-2.759 3.018 3.02a1 1 0 001.414-1.415l-3.019-3.02 2.76-1.379a1 1 0 00-.076-1.822l-10-4z" clipRule="evenodd" />
-              )}
-            </svg>
-          </button>
-          {/* 紧凑模式切换按钮 */}
-          <button
-            onClick={handleToggleCompactMode}
-            className="p-1 rounded text-amber-700 hover:bg-amber-200/50 transition-colors"
-            title={compactMode ? '展开为完整模式' : '切换为紧凑模式'}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
-              {compactMode ? (
-                // 展开图标：四角箭头向外扩展
-                <path fillRule="evenodd" d="M3 4a1 1 0 011-1h4a1 1 0 010 2H6.414l2.293 2.293a1 1 0 11-1.414 1.414L5 6.414V8a1 1 0 01-2 0V4zm9 1a1 1 0 010-2h4a1 1 0 011 1v4a1 1 0 01-2 0V6.414l-2.293 2.293a1 1 0 11-1.414-1.414L13.586 5H12zm-9 7a1 1 0 012 0v1.586l2.293-2.293a1 1 0 111.414 1.414L5.414 15H7a1 1 0 010 2H3a1 1 0 01-1-1v-4zm13-1a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 010-2h1.586l-2.293-2.293a1 1 0 111.414-1.414L15 13.586V12a1 1 0 011-1z" clipRule="evenodd" />
-              ) : (
-                // 收缩图标：上下横线 + 中间向内收缩箭头
+  return (
+    <div className="workspace" data-desktop={desktop}>
+      <WorkspaceNavigation
+        view={currentView}
+        onNavigate={navigate}
+        onNewSession={handleNewSession}
+        busy={busy}
+      />
+      <WorkspaceHeader
+        view={currentView}
+        desktop={desktop}
+        busy={busy}
+        searchOpen={isSearchOpen}
+        actions={actions}
+        onNewSession={handleNewSession}
+        onMinimize={handleMinimize}
+        onClose={handleClose}
+        onSearch={isSearchOpen ? messageSearch.closeSearch : messageSearch.openSearch}
+      />
+      <main className="workspace-body" data-interactive={currentView !== 'main' || undefined}>
+        <div className="chat-workspace" hidden={currentView !== 'main'}>
+          <MessageSearchBar />
+          {promptMode === 'interviewer' && messages.length > 0 && (
+            <div className="interview-controls">
+              <span>{ended ? '面试已结束' : '面试官模式'}</span>
+              {!isInterviewStarted && !ended && <button onClick={openInterviewSetup}>开始面试</button>}
+              {isInterviewStarted && !ended && currentSessionId && (
                 <>
-                  <path d="M4 3h12a1 1 0 110 2H4a1 1 0 110-2z" />
-                  <path d="M7.293 7.707a1 1 0 011.414 0L10 9.0l1.293-1.293a1 1 0 111.414 1.414l-2 2a1 1 0 01-1.414 0l-2-2a1 1 0 010-1.414z" />
-                  <path d="M7.293 12.293a1 1 0 011.414 0L10 11l1.293 1.293a1 1 0 01-1.414 1.414l-2-2a1 1 0 010-1.414z" transform="rotate(180 10 12)" />
-                  <path d="M4 15h12a1 1 0 110 2H4a1 1 0 110-2z" />
+                  <button disabled={isGenerating} onClick={handleForceNextQuestion}>
+                    下一题
+                  </button>
+                  <button disabled={isGenerating} onClick={handleEndInterview}>
+                    结束面试
+                  </button>
                 </>
               )}
-            </svg>
-          </button>
-          {/* 极速模式快捷切换 */}
-          <button
-            onClick={async () => {
-              const config = await loadConfig();
-              const isCheat = config.promptTemplateId === 'cheat';
-              // 切回时恢复为 tech 模板
-              const newTemplateId = isCheat ? 'tech' : 'cheat';
-              const newMode = getPromptMode({ ...config, promptTemplateId: newTemplateId });
-              setPromptMode(newMode);
-              config.promptTemplateId = newTemplateId;
-              await saveConfig(config);
-            }}
-            className={`flex items-center justify-center w-6 h-6 rounded transition-colors duration-150 ${
-              promptMode === 'cheat'
-                ? 'bg-amber-500 text-white hover:bg-amber-600'
-                : 'hover:bg-amber-200/50'
-            }`}
-            title={promptMode === 'cheat' ? '极速面试 · 点击切回' : '切换到极速面试'}
-          >
-            <Zap className={`w-3.5 h-3.5 ${promptMode === 'cheat' ? 'text-white' : 'text-amber-700'}`} />
-          </button>
-          {/* 快捷键设置按钮 */}
-          <button
-            onClick={handleOpenShortcuts}
-            className="flex items-center justify-center w-6 h-6 rounded hover:bg-amber-200/50 transition-colors duration-150"
-            title="快捷键设置"
-          >
-            <Keyboard className="w-3.5 h-3.5 text-amber-700" />
-          </button>
-          {/* 设置按钮 */}
-          <button
-            onClick={handleOpenSettings}
-            className="flex items-center justify-center w-6 h-6 rounded hover:bg-amber-200/50 transition-colors duration-150"
-            title="设置"
-          >
-            <Settings className="w-3.5 h-3.5 text-amber-700" />
-          </button>
-          <button
-            onClick={handleMinimize}
-            className="flex items-center justify-center w-6 h-6 rounded hover:bg-amber-200/50 transition-colors duration-150"
-            title="最小化到右侧"
-          >
-            <Minus className="w-3 h-3 text-amber-700" />
-          </button>
-          <button
-            onClick={handleClose}
-            className="flex items-center justify-center w-6 h-6 rounded hover:bg-red-900/30 transition-colors duration-150"
-            title="关闭"
-          >
-            <X className="w-3 h-3 text-amber-700 hover:text-red-500" />
-          </button>
-        </div>
-      </div>
-
-      {/* 主内容区域：消息列表 + 代码编辑器 */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* 消息列表区域 */}
-        <div
-          ref={scrollRef}
-          data-interactive="true"
-          className={`flex-1 flex flex-col overflow-hidden`}
-          onScroll={handleScroll}
-        >
-          {/* 搜索栏 */}
-          <MessageSearchBar />
-          
-          {/* 消息列表 */}
-          <div
-            className={`flex-1 overflow-y-auto scrollbar-hide p-4 space-y-4 transition-all duration-300 ${codeEditor.showEditor ? 'w-[60%]' : 'flex-1'}`}
-          >
-          {messages.map((message) => (
-            <div
-              key={message.id}
-              data-message-id={message.id}
-              className={`message-enter flex ${
-                message.role === "user" ? "justify-end" : "justify-start"
-              }`}
-            >
+            </div>
+          )}
+          <div className="relative flex flex-1 min-h-0">
+            <div className="conversation-column">
               <div
-                className={`max-w-[90%] px-4 py-2.5 text-sm leading-relaxed ${
-                  message.role === "user"
-                    ? "bg-amber-200/60 text-amber-900 rounded-2xl rounded-br-md"
-                    : "bg-amber-800 text-amber-50 rounded-2xl rounded-bl-md"
-                }`}
+                className="conversation-scroll"
+                ref={scrollRef}
+                onScroll={handleScroll}
+                onWheel={(e) => {
+                  if (e.deltaY < 0 && autoScrollEnabledRef.current) updateAutoScroll(false);
+                }}
               >
-                <MessageContent
-                  content={message.content}
-                  variant={message.role}
-                  isComplete={message.isComplete}
-                  interruptReason={message.interruptReason}
-                  isGenerating={isGenerating}
-                  onContinue={() => handleContinueGeneration(message.id)}
-                  messageId={message.id}
-                  highlightEnabled={messageSearch.isSearchOpen}
-                />
-              {message.role === 'assistant' && message.content.trim() && message.citations && message.citations.length > 0 && (
-                <MessageCitations citations={message.citations} />
-              )}
-              {/* 面试官模式：用户消息显示回答用时 */}
-              {message.role === 'user' && message.responseTimeMs && promptMode === 'interviewer' && (
-                <div className="mt-1 text-[10px] text-amber-600 flex items-center gap-1">
-                  <Clock className="w-3 h-3" />
-                  <span>用时 {formatThinkingDuration(Math.floor(message.responseTimeMs / 1000))}</span>
+                <div className="reading-column">
+                  {messages.length === 0 ? (
+                    <WorkspaceWelcome
+                      mode={promptMode}
+                      desktop={desktop}
+                      onSetup={openInterviewSetup}
+                      onChoose={(question) => {
+                        setInput(question);
+                        inputRef.current?.focus();
+                      }}
+                    />
+                  ) : (
+                    messages.map((message) => (
+                      <article
+                        key={message.id}
+                        data-message-id={message.id}
+                        data-role={message.role}
+                        className="chat-message message-enter"
+                      >
+                        <div className="message-author">
+                          {message.role === 'assistant' ? (
+                            <>
+                              <AudioLines size={14} />
+                              AI Cue
+                            </>
+                          ) : (
+                            <>
+                              <UserRound size={13} />我
+                            </>
+                          )}
+                        </div>
+                        <div className="message-body" data-interactive="true">
+                          <MessageContent
+                            content={message.content}
+                            variant={message.role}
+                            isComplete={message.isComplete}
+                            interruptReason={message.interruptReason}
+                            isGenerating={isGenerating}
+                            onContinue={() => handleContinueGeneration(message.id)}
+                            messageId={message.id}
+                            highlightEnabled={isSearchOpen}
+                          />
+                          {message.role === 'assistant' &&
+                            message.content.trim() &&
+                            !!message.citations?.length && <MessageCitations citations={message.citations} />}
+                          {message.role === 'user' &&
+                            message.responseTimeMs != null &&
+                            promptMode === 'interviewer' && (
+                              <div className="mt-1 flex items-center gap-1 text-xs text-cue-500">
+                                <Clock size={12} />
+                                用时 {formatThinkingDuration(Math.floor(message.responseTimeMs / 1000))}
+                              </div>
+                            )}
+                          {networkResilience.activeErrors[message.id] && (
+                            <FriendlyErrorCard
+                              error={networkResilience.activeErrors[message.id]}
+                              onRetry={() => handleRetryMessage(message.id)}
+                              onDismiss={() => networkResilience.clearError(message.id)}
+                            />
+                          )}
+                        </div>
+                      </article>
+                    ))
+                  )}
+                  {isGenerating && (
+                    <div role="status" className="flex items-center gap-2 text-xs text-cue-500">
+                      <AudioLines size={16} className="animate-pulse" />
+                      {(networkResilience.waitingMessageId &&
+                        getWaitingHint(networkResilience.getWaitingSeconds())) ||
+                        '正在回答…'}
+                    </div>
+                  )}
+                  {promptMode === 'interviewer' &&
+                    isInterviewStarted &&
+                    !ended &&
+                    currentQuestionAskedAt &&
+                    !isGenerating && (
+                      <div className="flex items-center gap-2 text-xs text-cue-500">
+                        <Clock size={14} />
+                        思考用时 {formatThinkingDuration(elapsedSeconds)}
+                      </div>
+                    )}
                 </div>
-              )}
-              {/* 友好错误卡片 */}
-              {networkResilience.activeErrors[message.id] && (
-                <div className="mt-2">
-                  <FriendlyErrorCard
-                    error={networkResilience.activeErrors[message.id]}
-                    onRetry={() => handleRetryMessage(message.id)}
-                    onDismiss={() => networkResilience.clearError(message.id)}
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-        ))}
-        
-        {/* 生成中指示器 */}
-        {isGenerating && (
-          <div className="message-enter flex justify-start">
-            <div className="flex flex-col gap-1 px-4 py-2.5 bg-amber-800 rounded-2xl rounded-bl-md">
-              <div className="flex items-center gap-1">
-                <div className="w-1.5 h-1.5 rounded-full bg-amber-200 animate-bounce" style={{ animationDelay: "0ms" }} />
-                <div className="w-1.5 h-1.5 rounded-full bg-amber-200 animate-bounce" style={{ animationDelay: "150ms" }} />
-                <div className="w-1.5 h-1.5 rounded-full bg-amber-200 animate-bounce" style={{ animationDelay: "300ms" }} />
               </div>
-              {/* 等待提示 */}
-              {networkResilience.waitingMessageId && (
-                <span className="text-[10px] text-amber-300/80">
-                  {getWaitingHint(networkResilience.getWaitingSeconds())}
-                </span>
-              )}
             </div>
+            {codeEditor.showEditor && (
+              <Suspense fallback={<LoadingFallback />}>
+                <CodeEditorPanel
+                  className="workspace-editor"
+                  onClose={() => codeEditor.setShowEditor(false)}
+                  onInsertToInput={(code) => setInput((prev) => prev + '\n\n```\n' + code + '\n```\n')}
+                />
+              </Suspense>
+            )}
+            {!autoScrollEnabled && isGenerating && (
+              <button
+                className="absolute bottom-2 right-4 flex items-center gap-1 rounded-full bg-cue-700 px-3 py-1.5 text-xs text-white"
+                onClick={() => {
+                  updateAutoScroll(true);
+                  scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
+                }}
+              >
+                <ChevronDown size={14} />
+                滚动到底部
+              </button>
+            )}
           </div>
-        )}
-        
-        {/* 面试官模式：实时思考计时器 */}
-        {promptMode === 'interviewer' && isInterviewStarted && !isInterviewEnded && currentQuestionAskedAt && !isGenerating && (
-          <div className="flex items-center gap-2 px-4 py-2 text-amber-400 text-sm">
-            <Clock className="w-4 h-4 animate-pulse" />
-            <span>思考用时: {formatThinkingDuration(elapsedSeconds)}</span>
-          </div>
-        )}
-        </div>
-        </div>
-
-        {/* 代码编辑器侧栏 */}
-        {codeEditor.showEditor && (
-          <CodeEditorPanel
-            className="w-[40%] h-full"
-            onClose={() => codeEditor.setShowEditor(false)}
-            onInsertToInput={(code) => {
-              setInput((prev) => prev + '\n\n```\n' + code + '\n```\n');
-            }}
-          />
-        )}
-      </div>
-
-      {/* 滚动到底部提示按钮 - 仅在自动滚动被暂停且正在生成时显示 */}
-      {!autoScrollEnabled && isGenerating && (
-        <button
-          onClick={() => {
-            updateAutoScroll(true);
-            scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
-          }}
-          className="absolute bottom-28 right-4 flex items-center gap-1 bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-full text-xs shadow-lg transition-colors z-40"
-        >
-          <ChevronDown className="w-3 h-3" />
-          滚动到底部
-        </button>
-      )}
-
-      {/* 输入区域 */}
-      <div data-interactive="true" className="p-4 bg-amber-100/50 border-t border-amber-200">
-        <div className="relative flex items-end gap-2">
-          {/* 语音输入按钮 */}
-          <button
-            onClick={toggleRecording}
-            disabled={promptMode === 'interviewer' && isInterviewEnded}
-            className={`flex items-center justify-center w-10 h-10 rounded-xl border transition-all duration-150 ${
-              isRecording
-                ? 'bg-red-100 text-red-500 border-red-300 animate-pulse'
-                : 'bg-amber-100 text-amber-700 border-amber-300 hover:bg-amber-200 hover:text-amber-800'
-            } ${promptMode === 'interviewer' && isInterviewEnded ? 'opacity-30 cursor-not-allowed' : ''}`}
-            title={isRecording ? "停止录音" : (promptMode === 'interviewer' ? "语音输入（录制麦克风）" : "语音输入（录制电脑音频）")}
-          >
-            {isRecording ? <Square className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-          </button>
-
-          {/* 音量波形可视化 */}
-          <WaveformVisualizer
-            mode="bar"
-            width={120}
-            height={36}
-            isActive={isRecording}
-            sensitivity={2.0}
-            className="rounded-lg"
-          />
-          
-          <textarea
+          <WorkspaceComposer
+            inputRef={inputRef}
             value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={
-              promptMode === 'interviewer' && isInterviewEnded
-                ? "面试已结束"
-                : isRecording
-                  ? "正在录音..."
-                  : isGenerating
-                    ? "AI 正在回答，你可以直接输入新问题..."
-                    : "输入问题，按 Enter 发送..."
-            }
-            rows={1}
-            disabled={promptMode === 'interviewer' && isInterviewEnded}
-            className="flex-1 min-h-[40px] max-h-[120px] px-4 py-2.5 bg-white/80 text-amber-900 text-sm placeholder:text-amber-400 rounded-xl border border-amber-300 resize-none scrollbar-hide glow-focus transition-all duration-150 disabled:opacity-50"
-            style={{ lineHeight: "1.5" }}
+            mode={promptMode}
+            desktop={desktop}
+            recording={isRecording}
+            recordingTime={formatDuration(recordingDuration)}
+            generating={isGenerating}
+            ended={ended}
+            onChange={setInput}
+            onRecord={toggleRecording}
+            onCapture={handleScreenshot}
+            onStop={stopActiveResponse}
+            onSend={handleSend}
           />
-          {/* 截图按钮 */}
-          <button
-            onClick={handleScreenshot}
-            disabled={isRecording || isGenerating || (promptMode === 'interviewer' && isInterviewEnded)}
-            className="flex items-center justify-center w-10 h-10 bg-amber-100 hover:bg-amber-200 disabled:opacity-30 disabled:cursor-not-allowed text-amber-700 rounded-xl border border-amber-300 transition-all duration-150"
-            title="区域截图"
-          >
-            <Camera className="w-4 h-4" />
-          </button>
-          {isGenerating && (
-            <button
-              onClick={() => {
-                void stopActiveResponse();
-              }}
-              disabled={isRecording}
-              className="flex items-center justify-center w-10 h-10 bg-red-100 hover:bg-red-200 disabled:opacity-30 disabled:cursor-not-allowed text-red-600 rounded-xl border border-red-300 transition-all duration-150"
-              title="停止当前回答"
-            >
-              <Square className="w-4 h-4" />
-            </button>
-          )}
-          <button
-            onClick={handleSend}
-            disabled={!input.trim() || isRecording || (promptMode === 'interviewer' && isInterviewEnded)}
-            className="flex items-center justify-center w-10 h-10 bg-amber-600 hover:bg-amber-700 disabled:opacity-30 disabled:cursor-not-allowed text-white rounded-xl border border-amber-700 transition-all duration-150"
-            title={isGenerating ? "停止当前回答并发送新问题" : "发送问题"}
-          >
-            <Send className="w-4 h-4" />
-          </button>
         </div>
-        <div className="mt-2 text-[10px] text-amber-600 text-center">
-          {isRecording ? (
-            <span className="text-red-400/60">正在录制{promptMode === 'interviewer' ? '麦克风' : '电脑音频'}... 点击 🎤 停止</span>
-          ) : isGenerating ? (
-            "AI 正在回答 · 可点击 ■ 停止，或直接输入新问题后点发送"
+        <Suspense fallback={<LoadingFallback />}>
+          {currentView === 'settings' && (
+            <SettingsPanel
+              isOpen
+              onOpenKnowledgeBase={() => navigate('knowledge')}
+              onOpenMemoryManagement={() => navigate('memory')}
+              onSaved={(config) => selectPromptMode(getPromptMode(config))}
+              onClose={returnToWorkspace}
+            />
+          )}
+          {currentView === 'shortcuts' && <ShortcutSettingsPanel isOpen onClose={returnToWorkspace} />}
+          {!desktop && desktopData ? (
+            <section className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-cue-500">
+              <Monitor size={28} />
+              <h2 className="font-semibold text-cue-900">{workspaceViews[currentView].label}</h2>
+              <p className="text-sm">数据保存在本机，请在 AI Cue 桌面端查看。</p>
+              <button
+                className="rounded-lg bg-cue-100 px-3 py-2 text-sm text-cue-700"
+                onClick={returnToWorkspace}
+              >
+                返回工作台
+              </button>
+            </section>
           ) : (
-            "Shift + Enter 换行 · Enter 发送 · 🎤 录音 · 📷 截图"
+            <>
+              {currentView === 'sessions' && (
+                <SessionList
+                  sessions={sessions}
+                  currentSessionId={currentSessionId}
+                  onSelectSession={handleSelectSession}
+                  onNewSession={handleNewSession}
+                  busy={busy}
+                  onDeleteSession={handleDeleteSession}
+                  onSearch={handleSearchSessions}
+                  onBack={returnToWorkspace}
+                  onReview={handleReview}
+                />
+              )}
+              {currentView === 'knowledge' && <KnowledgeBasePanel onBack={returnToWorkspace} />}
+              {currentView === 'memory' && <MemoryManagementPanel onBack={returnToWorkspace} />}
+            </>
           )}
-        </div>
-      </div>
+        </Suspense>
+      </main>
 
-      {/* 设置页面 - 全页面覆盖 */}
-      {currentView === 'settings' && (
-        <div className="absolute inset-0 z-50">
-          <SettingsPanel
-            isOpen={true}
-            onOpenKnowledgeBase={handleOpenKnowledgeBases}
-            onOpenMemoryManagement={handleOpenMemoryManagement}
-            onClose={async () => {
-              setCurrentView('main');
-              const config = await loadConfig();
-              setPromptMode(getPromptMode(config));
+      <Suspense
+        fallback={
+          <div className="fixed inset-0 z-50 bg-white/90">
+            <LoadingFallback />
+          </div>
+        }
+      >
+        {/* 导出对话框 */}
+        {exportDialogOpen && currentSessionId && (
+          <ExportDialog
+            isOpen={exportDialogOpen}
+            onClose={handleCloseExport}
+            session={{
+              id: currentSessionId,
+              title: sessions.find((s) => s.id === currentSessionId)?.title || '当前会话',
+              created_at: Date.now(),
+              updated_at: Date.now(),
             }}
+            messageCount={messages.length}
           />
-        </div>
-      )}
+        )}
 
-      {/* 快捷键设置页面 - 全页面覆盖 */}
-      {currentView === 'shortcuts' && (
-        <div className="absolute inset-0 z-50">
-          <ShortcutSettingsPanel
-            isOpen={true}
-            onClose={() => setCurrentView('main')}
+        {/* 复盘对话框 */}
+        {promptMode === 'interviewer' && reviewDialogOpen && reviewSessionId && (
+          <ReviewDialog
+            isOpen={reviewDialogOpen}
+            onClose={handleCloseReview}
+            sessionId={reviewSessionId}
+            sessionTitle={reviewSessionTitle}
+            questionTimings={questionTimings}
           />
-        </div>
-      )}
-
-      {/* 会话历史页面 - 全页面覆盖 */}
-      {currentView === 'sessions' && (
-        <div className="absolute inset-0 z-50">
-          <SessionList
-            sessions={sessions}
-            currentSessionId={currentSessionId}
-            onSelectSession={handleSelectSession}
-            onNewSession={handleNewSessionFromList}
-            onDeleteSession={handleDeleteSession}
-            onSearch={handleSearchSessions}
-            onBack={() => setCurrentView('main')}
-            onReview={handleReview}
-          />
-        </div>
-      )}
-
-      {currentView === 'knowledge' && (
-        <div className="absolute inset-0 z-50">
-          <KnowledgeBasePanel onBack={() => setCurrentView('main')} />
-        </div>
-      )}
-
-      {currentView === 'memory' && (
-        <div className="absolute inset-0 z-50">
-          <MemoryManagementPanel onBack={() => setCurrentView('main')} />
-        </div>
-      )}
-
-      {/* 导出对话框 */}
-      {exportDialogOpen && currentSessionId && (
-        <ExportDialog
-          isOpen={exportDialogOpen}
-          onClose={handleCloseExport}
-          session={{
-            id: currentSessionId,
-            title: sessions.find(s => s.id === currentSessionId)?.title || '当前会话',
-            created_at: Date.now(),
-            updated_at: Date.now(),
-          }}
-          messageCount={messages.length}
-        />
-      )}
-
-      {/* 复盘对话框 */}
-      {promptMode === 'interviewer' && reviewDialogOpen && reviewSessionId && (
-        <ReviewDialog
-          isOpen={reviewDialogOpen}
-          onClose={handleCloseReview}
-          sessionId={reviewSessionId}
-          sessionTitle={reviewSessionTitle}
-          questionTimings={questionTimings}
-        />
-      )}
+        )}
+      </Suspense>
 
       {/* 面试设置对话框 */}
-      <InterviewSetupDialog
-        isOpen={showInterviewSetup}
-        onClose={() => setShowInterviewSetup(false)}
-        onSubmit={handleInterviewSetupSubmit}
-        submitLabel={promptMode === 'interviewer' ? '开始面试' : '保存'}
-      />
+      {setupBackground && (
+        <InterviewSetupDialog
+          background={setupBackground}
+          onClose={() => setSetupBackground(null)}
+          onSubmit={handleInterviewSetupSubmit}
+          submitLabel={desktop && promptMode === 'interviewer' ? '开始面试' : '保存'}
+        />
+      )}
     </div>
   );
 }

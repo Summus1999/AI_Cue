@@ -166,3 +166,7 @@
   - ✅️ 11.4 检索注入：扩展 `SearchSourceKind` 与 `chatRetrieval` 新增个人记忆来源，实现 relevance / recency / importance 三因子打分，assistant 默认启用、interviewer 按开关启用
   - ✅️ 11.5 反思与衰减：累计 active 情景 + 语义记忆达阈值（默认 10）触发 LLM 反思生成画像记忆；衰减归档 importance ≤ 3 且超 30 天未被检索的情景记忆，显式指令与复盘录入来源豁免。新增 `list_active_memories_by_types`、`count_active_memories_by_types`、`decay_episodic_memories` 数据库函数与 `run_memory_maintenance` Tauri 命令，并补齐衰减 / 反思解析 / 记忆文本构建的 Rust 测试
   - ✅️ 11.6 记忆管理面板：新增 `memory_list`、`memory_get`、`memory_update`、`memory_delete` Tauri 命令暴露全部 CRUD；复用 `memory_extract_from_assistant_turn`（抽取）与 `memory_run_maintenance`（维护）。前端新增 `MemoryManagementPanel` 组件，支持记忆列表浏览（全部/活跃/归档过滤）、详情查看（含结构化信息与元数据）、在线编辑（内容/重要性/状态）、删除与一键运行维护（衰减 + 反思），入口位于设置面板 RAG 区块。新增 `memoryService.ts` 前端服务层与 `list_all_memories` 数据库函数。
+
+- ❌️ 12.0 完成面试工作台改版的 Windows 原生验收
+  - 默认窗口和宽屏布局已实现。前端生产构建和 42 项测试通过，已用模拟桌面接口检查 380 至 1360 像素宽度的布局、会话切换、搜索、编辑器和穿透菜单。
+  - 待在 Windows 运行 `cargo test`，并通过桌面端核对真实录音、截图、鼠标穿透和紧凑窗口的尺寸恢复。[工作台操作与截图](../docs/USER_GUIDE.md#三第一次打开怎么设置)

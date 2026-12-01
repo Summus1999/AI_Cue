@@ -349,41 +349,33 @@ export async function setPassthrough(enabled: boolean): Promise<boolean> {
  * 使用 setInterval 配合 cursorPosition() API 检测光标位置
  */
 function startPassthroughPolling(): void {
-  stopPassthroughPolling(); // 清除已有的定时器
-  
-  passthroughPollTimer = window.setInterval(async () => {
-    if (!passthroughEnabled) return;
-    
+  stopPassthroughPolling();
+  const appWindow = getCurrentWindow();
+  let checking = false;
+  const timer = window.setInterval(async () => {
+    if (checking) return;
+    checking = true;
     try {
-      const appWindow = getCurrentWindow();
-      // 获取光标的物理像素位置
-      const cursorPos = await cursorPosition();
-      // 获取窗口内部尺寸（物理像素）
-      const windowSize = await appWindow.innerSize();
-      // 获取窗口位置（物理像素）
-      const windowPos = await appWindow.outerPosition();
-      
-      // cursorPosition 返回的是屏幕绝对坐标，需要转换为窗口内相对坐标
-      const relativeX = cursorPos.x - windowPos.x;
-      const relativeY = cursorPos.y - windowPos.y;
-      
-      // 判断光标是否在交互区域
-      const isInInteractiveZone = checkCursorInInteractiveZone(
-        relativeX, relativeY, windowSize.width, windowSize.height
+      const [cursor, origin] = await Promise.all([cursorPosition(), appWindow.outerPosition()]);
+      // 关闭模式会撤销轮询；晚到的坐标不能再把窗口切回穿透。
+      if (timer !== passthroughPollTimer) return;
+      // 无边框窗口的屏幕坐标是物理像素，DOM 命中测试使用相对视口的 CSS 像素。
+      const scale = window.devicePixelRatio || 1;
+      const target = document.elementFromPoint((cursor.x - origin.x) / scale, (cursor.y - origin.y) / scale);
+      const ignore = !target?.closest(
+        'button, input, textarea, select, a, label, [role="button"], dialog[open], [popover], [data-tauri-drag-region], [data-interactive="true"]',
       );
-      
-      // 只有状态变化时才调用 API，避免频繁 IPC 调用
-      if (isInInteractiveZone && lastIgnoreCursorState !== false) {
-        await appWindow.setIgnoreCursorEvents(false);
-        lastIgnoreCursorState = false;
-      } else if (!isInInteractiveZone && lastIgnoreCursorState !== true) {
-        await appWindow.setIgnoreCursorEvents(true);
-        lastIgnoreCursorState = true;
+      if (ignore !== lastIgnoreCursorState) {
+        await appWindow.setIgnoreCursorEvents(ignore);
+        if (timer === passthroughPollTimer) lastIgnoreCursorState = ignore;
       }
     } catch (_err) {
-      // 光标可能在窗口外或其他错误，保持当前状态
+      // 窗口关闭或坐标暂不可用时，保留上一次状态。
+    } finally {
+      checking = false;
     }
-  }, 50); // 50ms 轮询间隔（20fps）
+  }, 50);
+  passthroughPollTimer = timer;
 }
 
 /**
@@ -394,41 +386,6 @@ function stopPassthroughPolling(): void {
     clearInterval(passthroughPollTimer);
     passthroughPollTimer = null;
   }
-}
-
-/**
- * 检查光标是否在交互区域
- * @param x 光标相对于窗口的 X 坐标（物理像素）
- * @param y 光标相对于窗口的 Y 坐标（物理像素）
- * @param windowWidth 窗口宽度（物理像素）
- * @param windowHeight 窗口高度（物理像素）
- */
-function checkCursorInInteractiveZone(
-  x: number, y: number,
-  windowWidth: number, windowHeight: number
-): boolean {
-  // 光标在窗口外，保持穿透
-  if (x < 0 || x > windowWidth || y < 0 || y > windowHeight) {
-    return false;
-  }
-  
-  // 获取 DPI 缩放比例，将物理像素转换为 CSS 像素
-  const dpr = window.devicePixelRatio || 1;
-  const cssY = y / dpr;
-  const cssWindowHeight = windowHeight / dpr;
-  
-  // 标题栏区域（顶部 40px CSS 像素）始终是交互区域
-  if (cssY >= 0 && cssY <= 40) {
-    return true;
-  }
-  
-  // 底部输入区域（底部 60px CSS 像素）也是交互区域
-  if (cssY >= cssWindowHeight - 60) {
-    return true;
-  }
-  
-  // 其他区域穿透
-  return false;
 }
 
 /**

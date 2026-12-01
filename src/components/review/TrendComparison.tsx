@@ -72,7 +72,7 @@ function TrendLineChart({ sessions }: { sessions: TrendPoint[] }) {
             y={getY(tick)}
             textAnchor="end"
             alignmentBaseline="middle"
-            className="text-[10px] fill-amber-500"
+            className="text-[10px] fill-cue-500"
           >
             {tick}
           </text>
@@ -86,7 +86,7 @@ function TrendLineChart({ sessions }: { sessions: TrendPoint[] }) {
             x={getX(i)}
             y={height - padding.bottom + 16}
             textAnchor="middle"
-            className="text-[9px] fill-amber-600"
+            className="text-[9px] fill-cue-600"
           >
             {session.session_title.length > 6 
               ? session.session_title.slice(0, 6) + '...' 
@@ -137,7 +137,7 @@ function ChartLegend() {
             className="w-3 h-0.5 rounded"
             style={{ backgroundColor: color }}
           />
-          <span className="text-[10px] text-amber-600">{label}</span>
+          <span className="text-[10px] text-cue-600">{label}</span>
         </div>
       ))}
     </div>
@@ -179,15 +179,15 @@ function GapEvolutionCard({
       {/* 持续存在 */}
       {persistent.length > 0 && (
         <div>
-          <h5 className="text-xs font-medium text-amber-700 mb-1.5 flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-amber-500" />
+          <h5 className="text-xs font-medium text-cue-700 mb-1.5 flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-cue-500" />
             持续存在 ({persistent.length})
           </h5>
           <div className="flex flex-wrap gap-1.5">
             {persistent.map((gap, i) => (
               <span
                 key={i}
-                className="text-[10px] px-2 py-0.5 bg-amber-100 text-amber-700 rounded-full border border-amber-200"
+                className="text-[10px] px-2 py-0.5 bg-cue-100 text-cue-700 rounded-full border border-cue-200"
               >
                 {gap}
               </span>
@@ -218,7 +218,7 @@ function GapEvolutionCard({
 
       {/* 无盲点变化 */}
       {resolved.length === 0 && persistent.length === 0 && newGaps.length === 0 && (
-        <p className="text-xs text-amber-500 text-center py-2">暂无盲点演变数据</p>
+        <p className="text-xs text-cue-500 text-center py-2">暂无盲点演变数据</p>
       )}
     </div>
   );
@@ -228,7 +228,7 @@ function GapEvolutionCard({
 function ProgressSummary({ sessions }: { sessions: TrendPoint[] }) {
   if (sessions.length < 2) {
     return (
-      <p className="text-xs text-amber-600 text-center py-2">
+      <p className="text-xs text-cue-600 text-center py-2">
         需要至少两次复盘才能生成趋势分析
       </p>
     );
@@ -241,15 +241,15 @@ function ProgressSummary({ sessions }: { sessions: TrendPoint[] }) {
   const emoji = diff > 0 ? '📈' : diff < 0 ? '📉' : '➡️';
 
   return (
-    <div className="bg-amber-100/50 rounded-lg p-3">
-      <p className="text-sm text-amber-800">
+    <div className="bg-cue-100/50 rounded-lg p-3">
+      <p className="text-sm text-cue-800">
         {emoji} 综合评分从 <b>{first.overall_score}</b> 分{trend}至 <b>{last.overall_score}</b> 分，
         {diff > 0 && `进步了 ${diff} 分！继续保持！`}
         {diff < 0 && `需要更多练习。`}
         {diff === 0 && `表现稳定。`}
       </p>
       {sessions.length > 2 && (
-        <p className="text-xs text-amber-600 mt-1">
+        <p className="text-xs text-cue-600 mt-1">
           共完成 {sessions.length} 次面试复盘
         </p>
       )}
@@ -264,10 +264,10 @@ export function TrendComparison({ trend }: TrendComparisonProps) {
     <div className="space-y-6">
       {/* 评分趋势图 */}
       <div>
-        <h4 className="text-sm font-medium text-amber-900 mb-3">📊 评分趋势</h4>
+        <h4 className="text-sm font-medium text-cue-900 mb-3">📊 评分趋势</h4>
         {sessions.length > 0 ? (
           <>
-            <div className="bg-amber-100/30 rounded-xl p-4 border border-amber-200">
+            <div className="bg-cue-100/30 rounded-xl p-4 border border-cue-200">
               <TrendLineChart sessions={sessions} />
               <ChartLegend />
             </div>
@@ -276,17 +276,17 @@ export function TrendComparison({ trend }: TrendComparisonProps) {
             </div>
           </>
         ) : (
-          <div className="bg-amber-100/30 rounded-xl p-6 border border-amber-200 text-center">
-            <p className="text-sm text-amber-500">暂无历史复盘数据</p>
-            <p className="text-xs text-amber-400 mt-1">完成更多面试复盘后可查看趋势</p>
+          <div className="bg-cue-100/30 rounded-xl p-6 border border-cue-200 text-center">
+            <p className="text-sm text-cue-500">暂无历史复盘数据</p>
+            <p className="text-xs text-cue-400 mt-1">完成更多面试复盘后可查看趋势</p>
           </div>
         )}
       </div>
 
       {/* 知识盲点演变 */}
       <div>
-        <h4 className="text-sm font-medium text-amber-900 mb-3">🎯 知识盲点演变</h4>
-        <div className="bg-amber-100/30 rounded-xl p-4 border border-amber-200">
+        <h4 className="text-sm font-medium text-cue-900 mb-3">🎯 知识盲点演变</h4>
+        <div className="bg-cue-100/30 rounded-xl p-4 border border-cue-200">
           <GapEvolutionCard
             resolved={gap_evolution.resolved}
             persistent={gap_evolution.persistent}

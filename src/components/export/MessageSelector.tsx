@@ -69,36 +69,36 @@ export function MessageSelector({ messages, isOpen, onClose, onConfirm }: Messag
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/30">
-      <div className="bg-amber-50 rounded-xl shadow-xl w-[500px] max-h-[80vh] flex flex-col border border-amber-200">
+    <div data-interactive="true" className="fixed inset-0 z-[60] flex items-center justify-center bg-black/30">
+      <div className="bg-cue-50 rounded-xl shadow-xl w-[500px] max-h-[80vh] flex flex-col border border-cue-200">
         {/* 标题栏 */}
-        <div className="flex items-center justify-between p-4 border-b border-amber-200">
-          <h3 className="text-sm font-medium text-amber-900">选择要导出的消息</h3>
+        <div className="flex items-center justify-between p-4 border-b border-cue-200">
+          <h3 className="text-sm font-medium text-cue-900">选择要导出的消息</h3>
           <button
             onClick={onClose}
-            className="p-1 hover:bg-amber-100 rounded transition-colors"
+            className="p-1 hover:bg-cue-100 rounded transition-colors"
           >
-            <X className="w-4 h-4 text-amber-600" />
+            <X className="w-4 h-4 text-cue-600" />
           </button>
         </div>
 
         {/* 工具栏 */}
-        <div className="flex items-center gap-2 px-4 py-2 border-b border-amber-200 bg-amber-100/30">
+        <div className="flex items-center gap-2 px-4 py-2 border-b border-cue-200 bg-cue-100/30">
           <button
             onClick={selectAll}
-            className="flex items-center gap-1 px-2 py-1 text-xs text-amber-700 hover:bg-amber-100 rounded transition-colors"
+            className="flex items-center gap-1 px-2 py-1 text-xs text-cue-700 hover:bg-cue-100 rounded transition-colors"
           >
             <CheckSquare className="w-3 h-3" />
             全选
           </button>
           <button
             onClick={deselectAll}
-            className="flex items-center gap-1 px-2 py-1 text-xs text-amber-700 hover:bg-amber-100 rounded transition-colors"
+            className="flex items-center gap-1 px-2 py-1 text-xs text-cue-700 hover:bg-cue-100 rounded transition-colors"
           >
             <Square className="w-3 h-3" />
             取消全选
           </button>
-          <span className="ml-auto text-xs text-amber-600">
+          <span className="ml-auto text-xs text-cue-600">
             已选择 {selectedIds.size}/{messages.length} 条
           </span>
         </div>
@@ -118,16 +118,16 @@ export function MessageSelector({ messages, isOpen, onClose, onConfirm }: Messag
                 key={id}
                 onClick={(e) => toggleSelection(id, e.shiftKey)}
                 className={`flex items-start gap-2 p-2 rounded-lg cursor-pointer transition-colors ${
-                  isSelected ? 'bg-amber-200/60' : 'bg-amber-100/30 hover:bg-amber-100/60'
+                  isSelected ? 'bg-cue-200/60' : 'bg-cue-100/30 hover:bg-cue-100/60'
                 }`}
               >
                 <div className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center ${
-                  isSelected ? 'bg-amber-600 border-amber-600' : 'border-amber-400'
+                  isSelected ? 'bg-cue-600 border-cue-600' : 'border-cue-400'
                 }`}>
                   {isSelected && <CheckSquare className="w-3 h-3 text-white" />}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 text-xs text-amber-600 mb-1">
+                  <div className="flex items-center gap-2 text-xs text-cue-600 mb-1">
                     <span className={`px-1.5 py-0.5 rounded ${
                       msg.role === 'user' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'
                     }`}>
@@ -135,7 +135,7 @@ export function MessageSelector({ messages, isOpen, onClose, onConfirm }: Messag
                     </span>
                     {timeStr && <span>{timeStr}</span>}
                   </div>
-                  <p className="text-xs text-amber-800 truncate">
+                  <p className="text-xs text-cue-800 truncate">
                     {msg.content.slice(0, 100)}{msg.content.length > 100 ? '...' : ''}
                   </p>
                 </div>
@@ -145,17 +145,17 @@ export function MessageSelector({ messages, isOpen, onClose, onConfirm }: Messag
         </div>
 
         {/* 底部按钮 */}
-        <div className="flex items-center justify-end gap-2 p-4 border-t border-amber-200">
+        <div className="flex items-center justify-end gap-2 p-4 border-t border-cue-200">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-xs text-amber-700 hover:bg-amber-100 rounded-lg transition-colors"
+            className="px-4 py-2 text-xs text-cue-700 hover:bg-cue-100 rounded-lg transition-colors"
           >
             取消
           </button>
           <button
             onClick={handleConfirm}
             disabled={selectedIds.size === 0}
-            className="px-4 py-2 text-xs bg-amber-600 text-white rounded-lg hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="px-4 py-2 text-xs bg-cue-600 text-white rounded-lg hover:bg-cue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             确认 ({selectedIds.size})
           </button>

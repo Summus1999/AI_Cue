@@ -43,6 +43,7 @@ AI_Cue/
 ├── src/                          # 前端
 │   ├── App.tsx                   # 主入口，编排所有视图和聊天流程
 │   ├── components/               # React 组件
+│   │   ├── workspace/            # 工作台导航、标题栏、欢迎页、输入区与面板标题
 │   │   ├── SettingsPanel.tsx     # 最复杂的组件：模型/RAG/记忆/路由全在这里
 │   │   ├── KnowledgeBasePanel.tsx # 知识库管理
 │   │   ├── MemoryManagementPanel.tsx # 记忆 CRUD 面板
@@ -241,12 +242,20 @@ AI 回答 + 引用标注
 
 ---
 
+### 4.6 工作台界面
+
+`src/App.tsx` 持有当前会话、草稿和页面状态。`src/components/workspace/` 通过回调请求导航、录音和发送。欢迎页从空消息数组派生，选择练习题只会填入输入框，因此练习建议不会出现在对话历史、搜索或导出中。
+
+桌面窗口从 380 像素宽起，默认宽度为 440 像素。导航在 800 像素处从标签栏切换成侧栏，两种布局共用菜单定义。`src/styles/workspace.css` 管理布局，`tailwind.config.js` 的 `cue` 色阶同时供基础组件和面板使用。欢迎页麦克风题图保存在 `src/assets/studio-microphone.webp`，随应用一起打包。
+
+编辑窗口布局时，请同时检查鼠标穿透。标题栏、按钮、正文和输入框根据实际位置保留鼠标交互。需要接收鼠标的自定义区域（如代码编辑器）使用 `data-interactive="true"`。`windowManager.ts` 会把系统光标从物理像素换算为网页坐标，再查询命中元素。桌面验收应包含开启穿透后通过工具菜单关闭、切换紧凑模式及展开窗口。
+
 ## 5. 开发指南
 
 ### 5.1 环境准备
 
 - Windows 10/11
-- Node.js 18+
+- Node.js 24，或 Node.js 20.19+ / 22.13+
 - Rust 1.77+
 - （可选）`cargo install tauri-cli`
 
@@ -254,11 +263,13 @@ AI 回答 + 引用标注
 
 ```bash
 # 安装依赖
-npm install
-cd src-tauri && cargo build
+npm ci
 
-# 开发（热更新）
+# 浏览器预览布局、导航和草稿
 npm run dev
+
+# Windows 桌面联调（含本地会话、窗口和设备）
+npm run tauri dev
 
 # 构建前端
 npm run build

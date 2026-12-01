@@ -63,25 +63,27 @@ export function MessageSearchBar({ className = '' }: MessageSearchBarProps) {
 
   return (
     <div 
-      className={`flex items-center gap-2 px-3 py-2 bg-amber-100/90 border-b border-amber-200 animate-slideDown ${className}`}
+      className={`flex items-center gap-2 px-3 py-2 bg-cue-100/90 border-b border-cue-200 animate-slideDown ${className}`}
     >
       {/* 搜索图标 */}
-      <Search className="w-4 h-4 text-amber-500 flex-shrink-0" />
+      <Search className="w-4 h-4 text-cue-500 flex-shrink-0" />
       
       {/* 搜索输入框 */}
       <input
         ref={inputRef}
+        data-search-input
+        aria-label="搜索消息"
         type="text"
         value={keyword}
         onChange={(e) => setKeyword(e.target.value)}
         onKeyDown={handleKeyDown}
         placeholder="搜索消息..."
         maxLength={200}
-        className="flex-1 bg-white/80 border border-amber-300 rounded-lg px-3 py-1.5 text-sm text-amber-900 placeholder:text-amber-400 focus:outline-none focus:border-amber-500 transition-colors"
+        className="flex-1 min-w-0 bg-white/80 border border-cue-300 rounded-lg px-3 py-1.5 text-sm text-cue-900 placeholder:text-cue-400 focus:outline-none focus:border-cue-500 transition-colors"
       />
       
       {/* 结果计数器 */}
-      <span className="text-xs text-amber-600 whitespace-nowrap min-w-[60px] text-center">
+      <span className="text-xs text-cue-600 whitespace-nowrap min-w-[60px] text-center">
         {keyword ? (
           matchCount > 0 
             ? `${displayIndex} / ${matchCount}`
@@ -94,28 +96,28 @@ export function MessageSearchBar({ className = '' }: MessageSearchBarProps) {
         <button
           onClick={prevResult}
           disabled={matchCount === 0}
-          className="p-1 rounded hover:bg-amber-200/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          className="p-1 rounded hover:bg-cue-200/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           title="上一个 (Shift+Enter)"
         >
-          <ChevronUp className="w-4 h-4 text-amber-700" />
+          <ChevronUp className="w-4 h-4 text-cue-700" />
         </button>
         <button
           onClick={nextResult}
           disabled={matchCount === 0}
-          className="p-1 rounded hover:bg-amber-200/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          className="p-1 rounded hover:bg-cue-200/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           title="下一个 (Enter)"
         >
-          <ChevronDown className="w-4 h-4 text-amber-700" />
+          <ChevronDown className="w-4 h-4 text-cue-700" />
         </button>
       </div>
       
       {/* 关闭按钮 */}
       <button
         onClick={closeSearch}
-        className="p-1 rounded hover:bg-amber-200/50 transition-colors"
+        className="p-1 rounded hover:bg-cue-200/50 transition-colors"
         title="关闭 (Esc)"
       >
-        <X className="w-4 h-4 text-amber-700" />
+        <X className="w-4 h-4 text-cue-700" />
       </button>
     </div>
   );

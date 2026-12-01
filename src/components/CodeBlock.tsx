@@ -56,7 +56,7 @@ export function CodeBlock({
   // 样式
   const wrapperClass = variant === 'assistant'
     ? 'bg-stone-50 text-stone-900 border border-stone-200'
-    : 'bg-white/80 text-amber-900 border border-amber-300';
+    : 'bg-white/80 text-cue-900 border border-cue-300';
 
   return (
     <div className={`overflow-hidden rounded-xl ${wrapperClass} group`}>
@@ -71,7 +71,7 @@ export function CodeBlock({
           {/* 插入到编辑器按钮 */}
           <button
             onClick={handleInsertToEditor}
-            className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] text-stone-600 hover:text-amber-700 hover:bg-amber-100 rounded transition-colors"
+            className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] text-stone-600 hover:text-cue-700 hover:bg-cue-100 rounded transition-colors"
             title="插入到编辑器"
           >
             {insertStatus === 'inserted' ? (
@@ -90,7 +90,7 @@ export function CodeBlock({
           {/* 复制按钮 */}
           <button
             onClick={handleCopy}
-            className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] text-stone-600 hover:text-amber-700 hover:bg-amber-100 rounded transition-colors"
+            className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] text-stone-600 hover:text-cue-700 hover:bg-cue-100 rounded transition-colors"
             title="复制代码"
           >
             {copyStatus === 'copied' ? (

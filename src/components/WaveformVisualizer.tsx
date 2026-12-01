@@ -37,7 +37,7 @@ interface WaveformVisualizerProps {
 // ============== 常量 ==============
 
 // 咖啡色主题色
-const DEFAULT_COLOR = '#8B4513'; // SaddleBrown
+const DEFAULT_COLOR = '#345dc6';
 const DEFAULT_BG_COLOR = 'transparent';
 const DEFAULT_SENSITIVITY = 1.0;
 

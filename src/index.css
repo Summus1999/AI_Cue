@@ -1,31 +1,28 @@
-/* 温暖咖啡主题 - 浅杏色背景 */
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* CSS 变量定义 - 浅杏咖啡色系 */
 :root {
-  --background: 30 30% 92%;
-  --foreground: 25 40% 20%;
-  --card: 30 25% 88%;
-  --card-foreground: 25 40% 20%;
-  --popover: 30 25% 88%;
-  --popover-foreground: 25 40% 20%;
-  --primary: 25 50% 35%;
-  --primary-foreground: 35 30% 95%;
-  --secondary: 30 20% 82%;
-  --secondary-foreground: 25 40% 20%;
-  --muted: 30 20% 85%;
-  --muted-foreground: 25 25% 45%;
-  --accent: 25 50% 35%;
-  --accent-foreground: 35 30% 95%;
-  --destructive: 0 84% 60%;
-  --destructive-foreground: 0 0% 98%;
-  --border: 30 20% 78%;
-  --input: 30 20% 78%;
-  --ring: 25 50% 35%;
-  --radius: 16px;
+  --background: 216 38% 98%;
+  --foreground: 218 43% 19%;
+  --card: 0 0% 100%;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: 223 58% 49%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 217 55% 95%;
+  --secondary-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --muted-foreground: 215 23% 40%;
+  --accent: var(--primary);
+  --accent-foreground: var(--primary-foreground);
+  --destructive: 351 63% 43%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 217 34% 89%;
+  --input: 216 34% 78%;
+  --ring: var(--primary);
+  --radius: 12px;
 }
 
 /* 基础样式 */
@@ -42,8 +39,8 @@ html, body, #root {
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  background: hsl(var(--background));
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei UI", sans-serif;
+  background: transparent;
   color: hsl(var(--foreground));
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -71,10 +68,9 @@ body {
   app-region: no-drag;
 }
 
-/* 聚焦发光效果 */
-.glow-focus:focus {
-  outline: none;
-  box-shadow: 0 0 0 1px hsl(var(--ring) / 0.5);
+:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
 }
 
 /* 消息气泡动画 */
@@ -98,91 +94,32 @@ body {
   color: hsl(var(--muted-foreground));
 }
 
-/* 自定义滑块样式 - 语音识别阈值 (浅杏咖啡主题) */
-.threshold-slider {
-  -webkit-appearance: none;
+/* 两个滑块使用同一轨道，进度由各自的设置值提供。 */
+.threshold-slider { --progress: var(--threshold-percent, 30%); }
+.opacity-slider { --progress: var(--opacity-percent, 80%); }
+.threshold-slider, .opacity-slider {
   appearance: none;
   width: 100%;
   height: 6px;
-  border-radius: 3px;
-  background: linear-gradient(to right, #b45309 0%, #b45309 var(--threshold-percent, 30%), rgba(180, 83, 9, 0.2) var(--threshold-percent, 30%), rgba(180, 83, 9, 0.2) 100%);
-  outline: none;
+  border-radius: 4px;
   cursor: pointer;
-  transition: opacity 0.2s;
+  background: linear-gradient(to right, hsl(var(--primary)) var(--progress), hsl(var(--border)) var(--progress));
 }
-
-.threshold-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
+:is(.threshold-slider, .opacity-slider)::-webkit-slider-thumb {
   appearance: none;
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #b45309;
-  border: 2px solid #92400e;
-  cursor: pointer;
-  box-shadow: 0 2px 6px rgba(180, 83, 9, 0.3);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.threshold-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.1);
-  box-shadow: 0 3px 10px rgba(180, 83, 9, 0.4);
-}
-
-.threshold-slider::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #b45309;
-  border: 2px solid #92400e;
-  cursor: pointer;
-  box-shadow: 0 2px 6px rgba(180, 83, 9, 0.3);
-}
-
-/* 透明度滑块样式 */
-.opacity-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 6px;
-  border-radius: 3px;
-  background: linear-gradient(to right, 
-    #b45309 0%, 
-    #b45309 var(--opacity-percent, 80%), 
-    rgba(180, 83, 9, 0.2) var(--opacity-percent, 80%), 
-    rgba(180, 83, 9, 0.2) 100%
-  );
-  outline: none;
-  cursor: pointer;
-  transition: opacity 0.2s;
-}
-
-.opacity-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #b45309;
-  cursor: pointer;
+  background: hsl(var(--primary));
   border: 2px solid white;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 1px 4px #10244c40;
 }
-
-.opacity-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.1);
-  box-shadow: 0 3px 10px rgba(180, 83, 9, 0.4);
-}
-
-.opacity-slider::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+:is(.threshold-slider, .opacity-slider)::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
-  background: #b45309;
+  background: hsl(var(--primary));
   border: 2px solid white;
-  cursor: pointer;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
 }
 
 /* ====== 穿透模式样式 ====== */
@@ -190,7 +127,7 @@ body {
 /* 穿透模式开启时，根容器添加视觉提示 */
 [data-passthrough="true"] {
   /* 穿透模式边框指示 */
-  outline: 2px dashed rgba(217, 119, 6, 0.6) !important;
+  outline: 2px dashed hsl(var(--primary) / 0.65) !important;
   outline-offset: -2px;
 }
 
@@ -224,7 +161,7 @@ body {
 .streaming-cursor::after {
   content: '█';
   animation: blink 1s step-end infinite;
-  color: #b45309;
+  color: hsl(var(--primary));
   margin-left: 2px;
 }
 
@@ -265,17 +202,6 @@ mark[data-search-highlight="current"] {
   border-radius: 2px;
   padding: 0 2px;
   box-shadow: 0 0 0 2px rgba(251, 146, 60, 0.3);
-}
-
-/* 用户消息中的高亮（浅色背景气泡） */
-.bg-amber-200\/60 mark[data-search-highlight="match"] {
-  background-color: rgb(253 224 71);
-}
-
-/* 助手消息中的高亮（深色背景气泡） */
-.bg-amber-800 mark[data-search-highlight="match"] {
-  background-color: rgb(254 240 138); /* yellow-200 更亮以适应深色背景 */
-  color: rgb(133 77 14);
 }
 
 /* 搜索焦点闪烁效果 */

@@ -90,21 +90,21 @@ export function SmartRoutingSettings({
 
   return (
     <div className="space-y-3">
-      <label className="text-xs font-medium text-amber-700 uppercase tracking-wider">
+      <label className="text-xs font-medium text-cue-700 uppercase tracking-wider">
         智能路由
       </label>
-      <p className="text-xs text-amber-600">
+      <p className="text-xs text-cue-600">
         当多个 AI 模型可用时，按优先级自动选择延迟最低的模型。不可用时自动降级到下一优先级。
       </p>
 
       {/* 总开关 */}
       <div className="flex items-center justify-between gap-3">
-        <span className="text-sm text-amber-800">启用智能路由</span>
+        <span className="text-sm text-cue-800">启用智能路由</span>
         <button
           type="button"
           onClick={() => onChange({ enabled: !config.enabled })}
           className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors flex-shrink-0 ${
-            config.enabled ? 'bg-amber-600' : 'bg-amber-200'
+            config.enabled ? 'bg-cue-600' : 'bg-cue-200'
           }`}
         >
           <span
@@ -118,8 +118,8 @@ export function SmartRoutingSettings({
       {/* 延迟阈值 */}
       <div className="space-y-1">
         <div className="flex items-center justify-between">
-          <span className="text-xs text-amber-700">延迟阈值</span>
-          <span className="text-xs text-amber-500">{config.latencyThreshold}ms</span>
+          <span className="text-xs text-cue-700">延迟阈值</span>
+          <span className="text-xs text-cue-500">{config.latencyThreshold}ms</span>
         </div>
         <input
           type="range"
@@ -128,9 +128,9 @@ export function SmartRoutingSettings({
           step={500}
           value={config.latencyThreshold}
           onChange={(e) => onChange({ latencyThreshold: Number(e.target.value) })}
-          className="w-full h-1.5 bg-amber-200 rounded-lg appearance-none cursor-pointer accent-amber-600"
+          className="w-full h-1.5 bg-cue-200 rounded-lg appearance-none cursor-pointer accent-cue-600"
         />
-        <div className="flex justify-between text-[10px] text-amber-400">
+        <div className="flex justify-between text-[10px] text-cue-400">
           <span>1s</span>
           <span>10s</span>
         </div>
@@ -139,13 +139,13 @@ export function SmartRoutingSettings({
       {/* 候选列表 */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs text-amber-700">候选模型列表</span>
+          <span className="text-xs text-cue-700">候选模型列表</span>
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={handleAddAll}
               disabled={configuredProviders.length === 0}
-              className="flex items-center gap-1 text-xs text-amber-500 hover:text-amber-700 disabled:opacity-40"
+              className="flex items-center gap-1 text-xs text-cue-500 hover:text-cue-700 disabled:opacity-40"
               title="一键添加所有已配置 Provider 的模型"
             >
               <Zap className="w-3 h-3" />
@@ -154,7 +154,7 @@ export function SmartRoutingSettings({
             <button
               type="button"
               onClick={() => setShowAddDialog(true)}
-              className="flex items-center gap-1 text-xs text-amber-600 hover:text-amber-800"
+              className="flex items-center gap-1 text-xs text-cue-600 hover:text-cue-800"
             >
               <Plus className="w-3 h-3" />
               手动
@@ -163,7 +163,7 @@ export function SmartRoutingSettings({
         </div>
 
         {sortedEntries.length === 0 ? (
-          <div className="flex items-center gap-2 text-xs text-amber-400 bg-amber-100/50 rounded-lg px-3 py-4 justify-center">
+          <div className="flex items-center gap-2 text-xs text-cue-400 bg-cue-100/50 rounded-lg px-3 py-4 justify-center">
             <AlertCircle className="w-3.5 h-3.5" />
             尚未添加候选模型，请点击「一键」或「手动」添加
           </div>
@@ -172,42 +172,42 @@ export function SmartRoutingSettings({
             {sortedEntries.map((entry, idx) => (
               <div
                 key={entry.id}
-                className="flex items-center gap-2 bg-white/60 rounded-lg px-2 py-1.5 border border-amber-200"
+                className="flex items-center gap-2 bg-white/60 rounded-lg px-2 py-1.5 border border-cue-200"
               >
                 <div className="flex flex-col items-center gap-0.5">
                   <button
                     type="button"
                     onClick={() => handleMoveUp(entry.id)}
                     disabled={idx === 0}
-                    className="text-amber-400 hover:text-amber-600 disabled:opacity-30 text-xs leading-none"
+                    className="text-cue-400 hover:text-cue-600 disabled:opacity-30 text-xs leading-none"
                   >
                     ▲
                   </button>
-                  <span className="text-[10px] text-amber-400 font-mono">
+                  <span className="text-[10px] text-cue-400 font-mono">
                     P{entry.priority}
                   </span>
                   <button
                     type="button"
                     onClick={() => handleMoveDown(entry.id)}
                     disabled={idx === sortedEntries.length - 1}
-                    className="text-amber-400 hover:text-amber-600 disabled:opacity-30 text-xs leading-none"
+                    className="text-cue-400 hover:text-cue-600 disabled:opacity-30 text-xs leading-none"
                   >
                     ▼
                   </button>
                 </div>
-                <GripVertical className="w-3 h-3 text-amber-300 flex-shrink-0" />
+                <GripVertical className="w-3 h-3 text-cue-300 flex-shrink-0" />
                 <div className="flex-1 min-w-0">
-                  <span className="text-xs text-amber-800 block truncate">
+                  <span className="text-xs text-cue-800 block truncate">
                     {getProviderName(entry.provider)}
                   </span>
-                  <span className="text-[10px] text-amber-500 block truncate">
+                  <span className="text-[10px] text-cue-500 block truncate">
                     {entry.model}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleRemove(entry.id)}
-                  className="text-amber-300 hover:text-red-500 flex-shrink-0"
+                  className="text-cue-300 hover:text-red-500 flex-shrink-0"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -219,14 +219,14 @@ export function SmartRoutingSettings({
 
       {/* 添加候选弹窗 */}
       {showAddDialog && (
-        <div className="bg-amber-100/80 rounded-lg p-3 border border-amber-300 space-y-2">
+        <div className="bg-cue-100/80 rounded-lg p-3 border border-cue-300 space-y-2">
           <select
             value={addProvider}
             onChange={(e) => {
               setAddProvider(e.target.value as ProviderType);
               setAddModel('');
             }}
-            className="w-full px-2 py-1.5 bg-white border border-amber-300 rounded text-xs"
+            className="w-full px-2 py-1.5 bg-white border border-cue-300 rounded text-xs"
           >
             <option value="">选择 Provider</option>
             {configuredProviders.map((p) => (
@@ -239,7 +239,7 @@ export function SmartRoutingSettings({
             <select
               value={addModel}
               onChange={(e) => setAddModel(e.target.value)}
-              className="w-full px-2 py-1.5 bg-white border border-amber-300 rounded text-xs"
+              className="w-full px-2 py-1.5 bg-white border border-cue-300 rounded text-xs"
             >
               <option value="">选择模型</option>
               {(PROVIDER_MODELS[addProvider] || []).map((m) => (
@@ -253,7 +253,7 @@ export function SmartRoutingSettings({
             <button
               type="button"
               onClick={() => setShowAddDialog(false)}
-              className="px-2 py-1 text-xs text-amber-600"
+              className="px-2 py-1 text-xs text-cue-600"
             >
               取消
             </button>
@@ -261,7 +261,7 @@ export function SmartRoutingSettings({
               type="button"
               onClick={handleAdd}
               disabled={!addProvider || !addModel}
-              className="px-3 py-1 text-xs bg-amber-500 text-white rounded disabled:opacity-50"
+              className="px-3 py-1 text-xs bg-cue-500 text-white rounded disabled:opacity-50"
             >
               确认添加
             </button>

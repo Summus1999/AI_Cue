@@ -87,15 +87,15 @@ export function OnboardingDialog({ isOpen, onComplete, onSkip }: OnboardingDialo
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40">
-      <div className="w-full max-w-md rounded-2xl border border-amber-200 bg-white shadow-2xl">
+      <div className="w-full max-w-md rounded-2xl border border-cue-200 bg-white shadow-2xl">
         <div className="flex items-center justify-between gap-3 px-6 pt-6">
-          <span className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-medium text-amber-700">
+          <span className="rounded-full bg-cue-100 px-2 py-1 text-[10px] font-medium text-cue-700">
             {step + 1} / {STEPS.length}
           </span>
           <button
             type="button"
             onClick={onSkip}
-            className="flex items-center gap-1 text-xs text-amber-500 hover:text-amber-700 transition-colors"
+            className="flex items-center gap-1 text-xs text-cue-500 hover:text-cue-700 transition-colors"
           >
             跳过引导
             <X className="w-3.5 h-3.5" />
@@ -103,22 +103,22 @@ export function OnboardingDialog({ isOpen, onComplete, onSkip }: OnboardingDialo
         </div>
 
         <div className="px-6 py-6">
-          <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-amber-100 mx-auto">
-            <current.icon className="w-7 h-7 text-amber-600" />
+          <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-cue-100 mx-auto">
+            <current.icon className="w-7 h-7 text-cue-600" />
           </div>
 
-          <h2 className="mt-5 text-center text-lg font-semibold text-amber-900">
+          <h2 className="mt-5 text-center text-lg font-semibold text-cue-900">
             {current.title}
           </h2>
 
-          <p className="mt-2 text-center text-sm leading-6 text-amber-700/80">
+          <p className="mt-2 text-center text-sm leading-6 text-cue-700/80">
             {current.description}
           </p>
 
           <ul className="mt-5 space-y-2">
             {current.bullets.map((bullet) => (
-              <li key={bullet} className="flex items-start gap-2 text-sm text-amber-800">
-                <Check className="w-4 h-4 mt-0.5 flex-shrink-0 text-amber-500" />
+              <li key={bullet} className="flex items-start gap-2 text-sm text-cue-800">
+                <Check className="w-4 h-4 mt-0.5 flex-shrink-0 text-cue-500" />
                 <span>{bullet}</span>
               </li>
             ))}
@@ -130,7 +130,7 @@ export function OnboardingDialog({ isOpen, onComplete, onSkip }: OnboardingDialo
             type="button"
             onClick={handlePrev}
             disabled={isFirst}
-            className="flex items-center gap-1 rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm font-medium text-amber-700 transition-colors hover:bg-amber-50 disabled:opacity-30 disabled:cursor-not-allowed"
+            className="flex items-center gap-1 rounded-xl border border-cue-200 bg-white px-3 py-2 text-sm font-medium text-cue-700 transition-colors hover:bg-cue-50 disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <ChevronLeft className="w-4 h-4" />
             上一步
@@ -141,7 +141,7 @@ export function OnboardingDialog({ isOpen, onComplete, onSkip }: OnboardingDialo
               <span
                 key={i}
                 className={`block w-2 h-2 rounded-full transition-colors ${
-                  i === step ? 'bg-amber-600' : 'bg-amber-200'
+                  i === step ? 'bg-cue-600' : 'bg-cue-200'
                 }`}
               />
             ))}
@@ -150,7 +150,7 @@ export function OnboardingDialog({ isOpen, onComplete, onSkip }: OnboardingDialo
           <button
             type="button"
             onClick={handleNext}
-            className="flex items-center gap-1 rounded-xl border border-amber-700 bg-amber-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-amber-700"
+            className="flex items-center gap-1 rounded-xl border border-cue-700 bg-cue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-cue-700"
           >
             {isLast ? '开始使用' : '下一步'}
             <ChevronRight className="w-4 h-4" />

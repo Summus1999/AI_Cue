@@ -1,4 +1,5 @@
-import { Brain, RefreshCw, Trash2, X, Edit3, Check, AlertTriangle, ChevronLeft, Archive } from 'lucide-react';
+import { PanelHeader } from './workspace/PanelHeader';
+import { RefreshCw, Trash2, X, Edit3, Check, AlertTriangle, Archive } from 'lucide-react';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { loadConfig, type AppConfig } from '../store/config';
 import {
@@ -182,33 +183,17 @@ export function MemoryManagementPanel({ onBack }: MemoryManagementPanelProps) {
     });
   };
   return (
-    <div className="flex flex-col h-full bg-white/95 backdrop-blur-sm">
-      <div className="flex items-center justify-between shrink-0 border-b border-gray-200 px-4 py-3">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onBack}
-            className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            返回
-          </button>
-          <Brain className="w-5 h-5 text-purple-600" />
-          <div>
-            <h2 className="text-sm font-semibold text-gray-800">个人面试记忆</h2>
-            <p className="text-xs text-gray-500">
-              {memories.length} 条记忆（活跃 {activeCount} · 归档 {archivedCount}）
-            </p>
-          </div>
-        </div>
+    <div className="panel-page">
+      <PanelHeader title="个人记忆" onBack={onBack}>
         <button
           onClick={() => void handleMaintenance()}
           disabled={maintaining}
-          className="flex items-center gap-1.5 rounded-lg border border-purple-300 bg-purple-50 px-3 py-1.5 text-xs font-medium text-purple-700 transition-colors hover:bg-purple-100 disabled:opacity-50"
+          className="flex items-center gap-1.5 rounded-lg border border-cue-300 bg-cue-50 px-3 py-1.5 text-xs font-medium text-cue-700 transition-colors hover:bg-cue-100 disabled:opacity-50"
         >
           <RefreshCw className={['w-3.5 h-3.5', maintaining ? 'animate-spin' : ''].join(' ')} />
           {maintaining ? '维护中...' : '运行维护'}
         </button>
-      </div>
+      </PanelHeader>
 
       {error && (
         <div className="mx-4 mt-2 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
@@ -221,12 +206,13 @@ export function MemoryManagementPanel({ onBack }: MemoryManagementPanelProps) {
       )}
 
       {maintenanceResult && (
-        <div className="mx-4 mt-2 rounded-lg border border-purple-200 bg-purple-50 px-3 py-2 text-xs text-purple-700">
+        <div className="mx-4 mt-2 rounded-lg border border-cue-200 bg-cue-50 px-3 py-2 text-xs text-cue-700">
           {maintenanceResult}
         </div>
       )}
 
-      <div className="flex items-center gap-2 px-4 py-2 shrink-0">
+      <div className="flex flex-wrap items-center gap-2 px-4 py-2 shrink-0">
+        <span className="text-xs text-cue-500">活跃 {activeCount} · 归档 {archivedCount}</span>
         {(['episodic', 'semantic', 'profile', 'procedural'] as MemoryType[]).map(
           (type) =>
             typeCounts[type] > 0 && (
@@ -246,7 +232,7 @@ export function MemoryManagementPanel({ onBack }: MemoryManagementPanelProps) {
               onClick={() => setFilter(mode)}
               className={[
                 'px-2.5 py-1 first:rounded-l-lg last:rounded-r-lg',
-                filter === mode ? 'bg-purple-600 text-white' : 'text-gray-600 hover:bg-gray-50',
+                filter === mode ? 'bg-cue-600 text-white' : 'text-gray-600 hover:bg-gray-50',
               ].join(' ')}
             >
               {mode === 'all' ? '全部' : mode === 'active' ? '活跃' : '归档'}
@@ -255,8 +241,8 @@ export function MemoryManagementPanel({ onBack }: MemoryManagementPanelProps) {
         </div>
       </div>
 
-      <div className="flex flex-1 min-h-0">
-        <div className="w-72 shrink-0 overflow-y-auto border-r border-gray-100">
+      <div className="flex flex-1 min-h-0 flex-col md:flex-row">
+        <div className={`overflow-y-auto border-cue-200 bg-white md:w-56 md:shrink-0 md:border-r ${selected ? 'max-h-[35%] border-b md:max-h-none' : 'flex-1 md:flex-none'}`}>
           {loading ? (
             <div className="p-4 text-center text-xs text-gray-400">加载中...</div>
           ) : filteredMemories.length === 0 ? (
@@ -270,7 +256,7 @@ export function MemoryManagementPanel({ onBack }: MemoryManagementPanelProps) {
                 onClick={() => setSelectedId(memory.id)}
                 className={[
                   'w-full border-b border-gray-50 px-3 py-2.5 text-left transition-colors hover:bg-gray-50',
-                  selectedId === memory.id ? 'bg-purple-50 border-l-2 border-l-purple-500' : '',
+                  selectedId === memory.id ? 'bg-cue-50 border-l-2 border-l-cue-500' : '',
                 ].join(' ')}
               >
                 <div className="flex items-center gap-1.5 mb-1">
@@ -296,7 +282,7 @@ export function MemoryManagementPanel({ onBack }: MemoryManagementPanelProps) {
           )}
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className={`min-w-0 flex-1 overflow-y-auto p-4 ${selected ? '' : 'hidden md:block'}`}>
           {!selected ? (
             <div className="flex h-full items-center justify-center text-sm text-gray-400">
               选择左侧记忆查看详情
@@ -319,7 +305,7 @@ export function MemoryManagementPanel({ onBack }: MemoryManagementPanelProps) {
                   value={editContent}
                   onChange={(e) => setEditContent(e.target.value)}
                   rows={5}
-                  className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:border-purple-400 focus:outline-none focus:ring-1 focus:ring-purple-400"
+                  className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:border-cue-400 focus:outline-none focus:ring-1 focus:ring-cue-400"
                 />
               </div>
 
@@ -332,7 +318,7 @@ export function MemoryManagementPanel({ onBack }: MemoryManagementPanelProps) {
                     max={10}
                     value={editImportance}
                     onChange={(e) => setEditImportance(Number(e.target.value))}
-                    className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:border-purple-400 focus:outline-none focus:ring-1 focus:ring-purple-400"
+                    className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:border-cue-400 focus:outline-none focus:ring-1 focus:ring-cue-400"
                   />
                 </div>
                 <div>
@@ -340,7 +326,7 @@ export function MemoryManagementPanel({ onBack }: MemoryManagementPanelProps) {
                   <select
                     value={editStatus}
                     onChange={(e) => setEditStatus(e.target.value as MemoryStatus)}
-                    className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:border-purple-400 focus:outline-none focus:ring-1 focus:ring-purple-400"
+                    className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-xs text-gray-800 focus:border-cue-400 focus:outline-none focus:ring-1 focus:ring-cue-400"
                   >
                     <option value="active">活跃</option>
                     <option value="archived">已归档</option>
@@ -352,7 +338,7 @@ export function MemoryManagementPanel({ onBack }: MemoryManagementPanelProps) {
                 <button
                   onClick={() => void saveEditing()}
                   disabled={saving || editContent.trim().length === 0}
-                  className="flex items-center gap-1.5 rounded-lg bg-purple-600 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-purple-700 disabled:opacity-50"
+                  className="flex items-center gap-1.5 rounded-lg bg-cue-600 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-cue-700 disabled:opacity-50"
                 >
                   <Check className="w-3.5 h-3.5" />
                   {saving ? '保存中...' : '保存'}
@@ -387,7 +373,7 @@ export function MemoryManagementPanel({ onBack }: MemoryManagementPanelProps) {
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => startEditing(selected)}
-                    className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-purple-600"
+                    className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-cue-600"
                     title="编辑"
                   >
                     <Edit3 className="w-3.5 h-3.5" />

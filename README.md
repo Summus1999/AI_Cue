@@ -143,30 +143,21 @@
 ### 环境要求
 
 - Windows 10/11
-- Node.js 18+
-- Rust 1.70+
-
-### 安装依赖
-
-```bash
-# 安装前端依赖
-npm install
-
-# 安装 Rust 依赖
-cd src-tauri && cargo build
-```
+- Node.js 24，或使用满足锁文件依赖要求的 Node.js 20.19+ / 22.13+
+- Rust 稳定版
 
 ### 开发运行
 
-```bash
-npm run dev
-```
+在仓库根目录执行 `npm ci` 安装锁文件中的前端依赖。
 
-### 构建发布
+| 目的 | 命令 |
+| --- | --- |
+| 浏览器预览工作台、排版和表单 | `npm run dev` |
+| 在 Windows 启动完整桌面应用，使用录音、截图和本地会话 | `npm run tauri dev` |
+| 前端回归测试与生产构建 | `npm test`、`npm run build` |
+| 在 Windows 验证原生后端 | `cargo test --manifest-path src-tauri/Cargo.toml` |
 
-```bash
-npm run build
-```
+默认窗口为 440 × 640。小窗用顶部导航，宽屏用左侧栏。练习题填入可编辑的草稿，切换面板后可以回到原处继续输入。[工作台截图与操作说明](docs/USER_GUIDE.md#三第一次打开怎么设置)
 
 ---
 

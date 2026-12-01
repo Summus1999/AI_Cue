@@ -41,8 +41,8 @@ export function MessageCitations({ citations }: MessageCitationsProps) {
   }
 
   return (
-    <div className="mt-3 border-t border-amber-200/20 pt-3">
-      <div className="mb-2 text-[11px] tracking-wide text-amber-200/70">
+    <div className="mt-3 border-t border-cue-200 pt-3">
+      <div className="mb-2 text-[11px] tracking-wide text-cue-500">
         引用来源
       </div>
       <div className="space-y-2">
@@ -52,25 +52,25 @@ export function MessageCitations({ citations }: MessageCitationsProps) {
           return (
             <div
               key={`${citation.chunkId}-${citation.index}`}
-              className="rounded-xl border border-amber-200/10 bg-amber-950/20 px-3 py-2"
+              className="rounded-xl border border-cue-200 bg-cue-50 px-3 py-2"
             >
               <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-amber-100/15 px-1.5 py-0.5 font-semibold text-amber-50">
+                <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-cue-100 px-1.5 py-0.5 font-semibold text-cue-800">
                   [{citation.index}]
                 </span>
-                <span className="font-medium text-amber-50">
+                <span className="font-medium text-cue-800">
                   {getCitationTitle(citation)}
                 </span>
-                <span className="rounded-full border border-amber-200/15 px-1.5 py-0.5 text-[10px] text-amber-200/80">
+                <span className="rounded-full border border-cue-200 px-1.5 py-0.5 text-[10px] text-cue-500">
                   {getCitationSourceLabel(citation.sourceKind)}
                 </span>
               </div>
               {metaText && (
-                <div className="mt-1 text-[11px] text-amber-200/65">
+                <div className="mt-1 text-[11px] text-cue-500">
                   {metaText}
                 </div>
               )}
-              <div className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-amber-100/90">
+              <div className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-cue-800">
                 {citation.snippet}
               </div>
             </div>

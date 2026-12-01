@@ -183,19 +183,19 @@ export function ReviewDialog({ isOpen, onClose, sessionId, sessionTitle, questio
   const progressPercent = progress ? Math.round((progress.current / progress.total) * 100) : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="bg-amber-50 rounded-xl shadow-xl w-[640px] max-h-[90vh] flex flex-col border border-amber-200">
+    <div data-interactive="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+      <div className="bg-cue-50 rounded-xl shadow-xl w-[min(640px,calc(100%-24px))] max-h-[90vh] flex flex-col border border-cue-200">
         {/* 标题栏 */}
-        <div className="flex items-center justify-between p-4 border-b border-amber-200 flex-shrink-0">
+        <div className="flex items-center justify-between p-4 border-b border-cue-200 flex-shrink-0">
           <div className="flex flex-col">
-            <h3 className="text-sm font-medium text-amber-900">面试复盘</h3>
-            <span className="text-xs text-amber-600 mt-0.5 truncate max-w-[400px]">{sessionTitle}</span>
+            <h3 className="text-sm font-medium text-cue-900">面试复盘</h3>
+            <span className="text-xs text-cue-600 mt-0.5 truncate max-w-[400px]">{sessionTitle}</span>
           </div>
           <button
             onClick={handleClose}
-            className="p-1 hover:bg-amber-100 rounded transition-colors"
+            className="p-1 hover:bg-cue-100 rounded transition-colors"
           >
-            <X className="w-4 h-4 text-amber-600" />
+            <X className="w-4 h-4 text-cue-600" />
           </button>
         </div>
 
@@ -204,8 +204,8 @@ export function ReviewDialog({ isOpen, onClose, sessionId, sessionTitle, questio
           {/* 加载中 */}
           {isLoading && (
             <div className="flex flex-col items-center justify-center h-full py-12">
-              <div className="w-8 h-8 border-2 border-amber-300 border-t-amber-600 rounded-full animate-spin" />
-              <span className="text-sm text-amber-600 mt-3">正在检查复盘状态...</span>
+              <div className="w-8 h-8 border-2 border-cue-300 border-t-cue-600 rounded-full animate-spin" />
+              <span className="text-sm text-cue-600 mt-3">正在检查复盘状态...</span>
             </div>
           )}
 
@@ -215,13 +215,13 @@ export function ReviewDialog({ isOpen, onClose, sessionId, sessionTitle, questio
               <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mb-4">
                 <AlertCircle className="w-8 h-8 text-red-500" />
               </div>
-              <h4 className="text-base font-medium text-amber-900 mb-2">检查状态失败</h4>
+              <h4 className="text-base font-medium text-cue-900 mb-2">检查状态失败</h4>
               <p className="text-sm text-red-600 text-center max-w-[300px] mb-6">
                 {statusError}
               </p>
               <button
                 onClick={handleStartReview}
-                className="px-6 py-2.5 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors flex items-center gap-2"
+                className="px-6 py-2.5 bg-cue-600 text-white rounded-lg hover:bg-cue-700 transition-colors flex items-center gap-2"
               >
                 <Play className="w-4 h-4" />
                 开始复盘
@@ -232,16 +232,16 @@ export function ReviewDialog({ isOpen, onClose, sessionId, sessionTitle, questio
           {/* 未开始复盘 - 显示开始按钮 */}
           {!isLoading && !statusError && !hasExistingReview && reviewStatus === 'idle' && (
             <div className="flex flex-col items-center justify-center h-full py-12">
-              <div className="w-16 h-16 rounded-full bg-amber-100 flex items-center justify-center mb-4">
-                <Play className="w-8 h-8 text-amber-600" />
+              <div className="w-16 h-16 rounded-full bg-cue-100 flex items-center justify-center mb-4">
+                <Play className="w-8 h-8 text-cue-600" />
               </div>
-              <h4 className="text-base font-medium text-amber-900 mb-2">开始面试复盘</h4>
-              <p className="text-sm text-amber-600 text-center max-w-[300px] mb-6">
+              <h4 className="text-base font-medium text-cue-900 mb-2">开始面试复盘</h4>
+              <p className="text-sm text-cue-600 text-center max-w-[300px] mb-6">
                 AI 将分析你的每一条回答，提供评分、知识盲点分析和改进建议
               </p>
               <button
                 onClick={handleStartReview}
-                className="px-6 py-2.5 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors flex items-center gap-2"
+                className="px-6 py-2.5 bg-cue-600 text-white rounded-lg hover:bg-cue-700 transition-colors flex items-center gap-2"
               >
                 <Play className="w-4 h-4" />
                 开始复盘
@@ -254,30 +254,30 @@ export function ReviewDialog({ isOpen, onClose, sessionId, sessionTitle, questio
             <div className="flex flex-col items-center justify-center h-full py-12">
               <div className="w-full max-w-[400px]">
                 {/* 进度条 */}
-                <div className="h-2 bg-amber-200 rounded-full overflow-hidden mb-4">
+                <div className="h-2 bg-cue-200 rounded-full overflow-hidden mb-4">
                   <div
-                    className="h-full bg-amber-600 transition-all duration-300"
+                    className="h-full bg-cue-600 transition-all duration-300"
                     style={{ width: `${progressPercent}%` }}
                   />
                 </div>
 
                 {/* 阶段描述 */}
                 <div className="text-center">
-                  <p className="text-sm font-medium text-amber-900 mb-1">
+                  <p className="text-sm font-medium text-cue-900 mb-1">
                     {progress?.message || phaseDescriptions[progress?.phase || 'scoring']}
                   </p>
                   {progress && progress.phase === 'scoring' && (
-                    <p className="text-xs text-amber-600">
+                    <p className="text-xs text-cue-600">
                       正在评分第 {progress.current}/{progress.total} 条回答...
                     </p>
                   )}
                   {progress && progress.phase === 'analyzing' && (
-                    <p className="text-xs text-amber-600">
+                    <p className="text-xs text-cue-600">
                       正在分析知识盲点和优势...
                     </p>
                   )}
                   {progress && progress.phase === 'summarizing' && (
-                    <p className="text-xs text-amber-600">
+                    <p className="text-xs text-cue-600">
                       正在生成综合报告...
                     </p>
                   )}
@@ -286,9 +286,9 @@ export function ReviewDialog({ isOpen, onClose, sessionId, sessionTitle, questio
                 {/* 动画指示器 */}
                 <div className="flex justify-center mt-6">
                   <div className="flex items-center gap-1">
-                    <div className="w-2 h-2 rounded-full bg-amber-600 animate-bounce" style={{ animationDelay: '0ms' }} />
-                    <div className="w-2 h-2 rounded-full bg-amber-600 animate-bounce" style={{ animationDelay: '150ms' }} />
-                    <div className="w-2 h-2 rounded-full bg-amber-600 animate-bounce" style={{ animationDelay: '300ms' }} />
+                    <div className="w-2 h-2 rounded-full bg-cue-600 animate-bounce" style={{ animationDelay: '0ms' }} />
+                    <div className="w-2 h-2 rounded-full bg-cue-600 animate-bounce" style={{ animationDelay: '150ms' }} />
+                    <div className="w-2 h-2 rounded-full bg-cue-600 animate-bounce" style={{ animationDelay: '300ms' }} />
                   </div>
                 </div>
               </div>
@@ -299,14 +299,14 @@ export function ReviewDialog({ isOpen, onClose, sessionId, sessionTitle, questio
           {!isLoading && (reviewStatus === 'completed' || activeTab === 'history' || activeTab === 'trend') && (
             <>
               {/* 选项卡 */}
-              <div className="flex border-b border-amber-200/30 mb-4">
+              <div className="flex border-b border-cue-200/30 mb-4">
                 {reviewStatus === 'completed' && report && (
                   <button
                     onClick={() => setActiveTab('report')}
                     className={`px-4 py-2 text-sm font-medium transition-colors ${
                       activeTab === 'report'
-                        ? 'text-amber-900 border-b-2 border-amber-600'
-                        : 'text-amber-600/60 hover:text-amber-700'
+                        ? 'text-cue-900 border-b-2 border-cue-600'
+                        : 'text-cue-600/60 hover:text-cue-700'
                     }`}
                   >
                     本次报告
@@ -316,8 +316,8 @@ export function ReviewDialog({ isOpen, onClose, sessionId, sessionTitle, questio
                   onClick={() => setActiveTab('history')}
                   className={`px-4 py-2 text-sm font-medium transition-colors ${
                     activeTab === 'history'
-                      ? 'text-amber-900 border-b-2 border-amber-600'
-                      : 'text-amber-600/60 hover:text-amber-700'
+                      ? 'text-cue-900 border-b-2 border-cue-600'
+                      : 'text-cue-600/60 hover:text-cue-700'
                   }`}
                 >
                   历史报告
@@ -329,8 +329,8 @@ export function ReviewDialog({ isOpen, onClose, sessionId, sessionTitle, questio
                   }}
                   className={`px-4 py-2 text-sm font-medium transition-colors ${
                     activeTab === 'trend'
-                      ? 'text-amber-900 border-b-2 border-amber-600'
-                      : 'text-amber-600/60 hover:text-amber-700'
+                      ? 'text-cue-900 border-b-2 border-cue-600'
+                      : 'text-cue-600/60 hover:text-cue-700'
                   }`}
                 >
                   进步趋势
@@ -353,7 +353,7 @@ export function ReviewDialog({ isOpen, onClose, sessionId, sessionTitle, questio
               {/* 从历史列表加载的报告详情 */}
               {activeTab === 'history' && historyReport && (
                 <div className="mt-4">
-                  <div className="border-t border-amber-200 pt-4">
+                  <div className="border-t border-cue-200 pt-4">
                     <ReviewReportComponent
                       report={historyReport}
                       onExportPdf={handleExportPdf}
@@ -374,8 +374,8 @@ export function ReviewDialog({ isOpen, onClose, sessionId, sessionTitle, questio
                 trend ? (
                   <TrendComparison trend={trend} />
                 ) : (
-                  <div className="text-center text-amber-600/60 py-8">
-                    <div className="w-6 h-6 border-2 border-amber-300 border-t-amber-600 rounded-full animate-spin mx-auto mb-3" />
+                  <div className="text-center text-cue-600/60 py-8">
+                    <div className="w-6 h-6 border-2 border-cue-300 border-t-cue-600 rounded-full animate-spin mx-auto mb-3" />
                     <p>加载趋势数据中...</p>
                   </div>
                 )
@@ -389,13 +389,13 @@ export function ReviewDialog({ isOpen, onClose, sessionId, sessionTitle, questio
               <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mb-4">
                 <AlertCircle className="w-8 h-8 text-red-500" />
               </div>
-              <h4 className="text-base font-medium text-amber-900 mb-2">复盘失败</h4>
+              <h4 className="text-base font-medium text-cue-900 mb-2">复盘失败</h4>
               <p className="text-sm text-red-600 text-center max-w-[300px] mb-6">
                 {error || '生成复盘报告时出现错误，请重试'}
               </p>
               <button
                 onClick={handleStartReview}
-                className="px-6 py-2.5 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors flex items-center gap-2"
+                className="px-6 py-2.5 bg-cue-600 text-white rounded-lg hover:bg-cue-700 transition-colors flex items-center gap-2"
               >
                 <RefreshCw className="w-4 h-4" />
                 重试
@@ -406,24 +406,24 @@ export function ReviewDialog({ isOpen, onClose, sessionId, sessionTitle, questio
 
         {/* 底部按钮 - 仅在完成时显示 */}
         {!isLoading && reviewStatus === 'completed' && report && (
-          <div className="flex items-center justify-end gap-2 p-4 border-t border-amber-200 flex-shrink-0">
+          <div className="flex items-center justify-end gap-2 p-4 border-t border-cue-200 flex-shrink-0">
             <button
               onClick={handleExportPdf}
-              className="px-4 py-2 text-xs text-amber-700 hover:bg-amber-100 rounded-lg transition-colors flex items-center gap-1.5"
+              className="px-4 py-2 text-xs text-cue-700 hover:bg-cue-100 rounded-lg transition-colors flex items-center gap-1.5"
             >
               <FileDown className="w-3.5 h-3.5" />
               导出 PDF
             </button>
             <button
               onClick={handleRegenerate}
-              className="px-4 py-2 text-xs text-amber-700 hover:bg-amber-100 rounded-lg transition-colors flex items-center gap-1.5"
+              className="px-4 py-2 text-xs text-cue-700 hover:bg-cue-100 rounded-lg transition-colors flex items-center gap-1.5"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               重新生成
             </button>
             <button
               onClick={handleClose}
-              className="px-4 py-2 text-xs bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
+              className="px-4 py-2 text-xs bg-cue-600 text-white rounded-lg hover:bg-cue-700 transition-colors"
             >
               关闭
             </button>

@@ -1,6 +1,7 @@
 // 会话列表组件 - 全页面进出式设计
+import { PanelHeader } from './workspace/PanelHeader';
 import { useState, useRef, useEffect } from 'react';
-import { ArrowLeft, Search, Trash2, Plus, MessageSquare, Download, ClipboardCheck } from 'lucide-react';
+import { Search, Trash2, Plus, MessageSquare, Download, ClipboardCheck } from 'lucide-react';
 import { Session, getSessionMessages } from '../services/sessionManager';
 import { ExportDialog } from './export/ExportDialog';
 import { createLogger } from '../services/logger';
@@ -12,6 +13,7 @@ interface SessionListProps {
   currentSessionId: string | null;
   onSelectSession: (session: Session) => void;
   onNewSession: () => void;
+  busy?: boolean;
   onDeleteSession: (sessionId: string) => void;
   onSearch: (keyword: string) => void;
   onBack: () => void;
@@ -38,6 +40,7 @@ export function SessionList({
   currentSessionId,
   onSelectSession,
   onNewSession,
+  busy = false,
   onDeleteSession,
   onSearch,
   onBack,
@@ -68,8 +71,7 @@ export function SessionList({
   };
 
   // 删除确认
-  const handleDelete = (sessionId: string, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleDelete = (sessionId: string) => {
     if (deletingId === sessionId) {
       // 二次点击确认删除
       onDeleteSession(sessionId);
@@ -85,8 +87,7 @@ export function SessionList({
   };
 
   // 处理导出
-  const handleExport = async (session: Session, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleExport = async (session: Session) => {
     try {
       const messages = await getSessionMessages(session.id);
       setExportSession(session);
@@ -103,47 +104,32 @@ export function SessionList({
   };
 
   return (
-    <div className="flex flex-col w-full h-full bg-amber-50 text-amber-900 overflow-hidden rounded-2xl">
-      {/* 标题栏 - 支持拖拽 */}
-      <div
-        data-tauri-drag-region
-        className="flex-shrink-0 flex items-center justify-between h-10 px-4 bg-amber-100/80 border-b border-amber-200 select-none"
-      >
-        {/* 返回按钮 + 标题 */}
-        <div className="flex items-center gap-2">
-          <button
-            onClick={onBack}
-            className="flex items-center justify-center w-6 h-6 rounded hover:bg-amber-200/50 transition-colors"
-            title="返回"
-          >
-            <ArrowLeft className="w-4 h-4 text-amber-700" />
-          </button>
-          <span className="text-xs font-medium text-amber-800 tracking-wide">会话历史</span>
-        </div>
-      </div>
+    <div className="panel-page">
+      <PanelHeader title="会话历史" onBack={onBack} />
 
       {/* 搜索框 */}
-      <div className="flex-shrink-0 p-3 border-b border-amber-200 bg-amber-100/30">
+      <div className="flex-shrink-0 p-3 border-b border-cue-200 bg-cue-100/30">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-amber-500" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-cue-500" />
           <input
             type="text"
             value={searchKeyword}
             onChange={(e) => handleSearchChange(e.target.value)}
-            placeholder="搜索会话..."
-            className="w-full pl-9 pr-3 py-2 bg-white/80 border border-amber-300 rounded-lg text-sm text-amber-900 placeholder:text-amber-400 focus:outline-none focus:border-amber-500 transition-colors"
+            aria-label="搜索会话"
+            placeholder="搜索会话…"
+            className="w-full pl-9 pr-3 py-2 bg-white/80 border border-cue-300 rounded-lg text-sm text-cue-900 placeholder:text-cue-400 focus:outline-none focus:border-cue-500 transition-colors"
           />
         </div>
       </div>
 
       {/* 会话列表 - 可滚动 */}
-      <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide p-3 space-y-2">
+      <div className="panel-scroll flex-1 min-h-0 overflow-y-auto p-3 space-y-2">
         {sessions.length === 0 ? (
           // 空状态提示
-          <div className="flex flex-col items-center justify-center h-full text-amber-500">
+          <div className="flex flex-col items-center justify-center h-full text-cue-500">
             <MessageSquare className="w-12 h-12 mb-3 opacity-40" />
-            <span className="text-sm">暂无会话历史</span>
-            <span className="text-xs mt-1 text-amber-400">点击下方按钮开始新对话</span>
+            <span className="text-sm">{searchKeyword ? '没有找到匹配的会话' : '暂无会话历史'}</span>
+            <span className="text-xs mt-1 text-cue-400">{searchKeyword ? '试试其他关键词' : '开始新对话后，可以在这里继续练习。'}</span>
           </div>
         ) : (
           // 会话卡片列表
@@ -152,95 +138,24 @@ export function SessionList({
             const isDeleting = deletingId === session.id;
             
             return (
-              <div
-                key={session.id}
-                onClick={() => onSelectSession(session)}
-                className={`relative group p-3 rounded-xl border cursor-pointer transition-all duration-150 overflow-visible ${
-                  isActive
-                    ? 'bg-amber-200/80 border-amber-400 shadow-sm'
-                    : 'bg-amber-100/50 border-amber-200 hover:bg-amber-100 hover:border-amber-300'
-                }`}
-              >
-                {/* 标题行 */}
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-1.5 flex-1 min-w-0">
-                    <h3 className={`text-sm font-medium truncate ${
-                      isActive ? 'text-amber-900' : 'text-amber-800'
-                    }`}>
-                      {session.title || '新会话'}
-                    </h3>
-                    {session.prompt_mode === 'interviewer' && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-200 text-amber-700 border border-amber-300 whitespace-nowrap flex-shrink-0">
-                        模拟面试
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-[10px] text-amber-500 whitespace-nowrap flex-shrink-0">
-                    {formatRelativeTime(session.updated_at)}
+              <div key={session.id} className={`flex items-center gap-2 rounded-xl border p-2 ${isActive ? 'border-cue-300 bg-cue-100' : 'border-cue-200 bg-white'}`}>
+                <button className="min-w-0 flex-1 rounded-lg p-1 text-left hover:bg-cue-50" onClick={() => onSelectSession(session)} disabled={busy}>
+                  <strong className="block truncate text-sm font-semibold text-cue-900">{session.title || '新会话'}</strong>
+                  <span className="mt-0.5 block text-xs text-cue-500">
+                    {session.prompt_mode === 'interviewer' && '模拟面试 · '}{formatRelativeTime(session.updated_at)}
                   </span>
-                </div>
-                
-                {/* 消息预览 */}
-                {session.preview && (
-                  <p className="mt-1.5 text-xs text-amber-600 truncate leading-relaxed">
-                    {session.preview.slice(0, 50)}
-                  </p>
-                )}
-
-                {/* 复盘评分标签 - 仅面试模式显示 */}
-                {session.prompt_mode === 'interviewer' && session.review_status === 'completed' && session.overall_score != null && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onReview?.(session.id, session.title || '会话');
-                    }}
-                    className={`absolute left-3 bottom-2 text-[10px] px-1.5 py-0.5 rounded font-medium ${
-                      session.overall_score >= 80 ? 'bg-green-100 text-green-700 border border-green-200' :
-                      session.overall_score >= 60 ? 'bg-amber-100 text-amber-700 border border-amber-200' :
-                      'bg-red-100 text-red-600 border border-red-200'
-                    }`}
-                    title="查看复盘报告"
-                  >
-                    {session.overall_score}分
+                  {session.preview && <span className="mt-1 block truncate text-xs text-cue-500">{session.preview}</span>}
+                </button>
+                {session.prompt_mode === 'interviewer' && onReview && (
+                  <button className="input-tool" onClick={() => onReview(session.id, session.title || '会话')} title="查看复盘报告">
+                    <ClipboardCheck size={15} />{session.overall_score != null && `${session.overall_score}分`}
                   </button>
                 )}
-
-                {/* 操作按钮组 */}
-                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                  {/* 复盘按钮 - 仅面试模式且未复盘时显示 */}
-                  {session.prompt_mode === 'interviewer' && session.review_status !== 'completed' && onReview && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onReview(session.id, session.title || '会话');
-                      }}
-                      className="flex items-center justify-center w-7 h-7 rounded-lg bg-amber-200/80 text-amber-600 border border-amber-300 opacity-0 group-hover:opacity-100 transition-all duration-150 hover:bg-amber-500 hover:text-white hover:border-amber-500"
-                      title="复盘"
-                    >
-                      <ClipboardCheck className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                  {/* 导出按钮 */}
-                  <button
-                    onClick={(e) => handleExport(session, e)}
-                    className="flex items-center justify-center w-7 h-7 rounded-lg bg-amber-200/80 text-amber-600 border border-amber-300 opacity-0 group-hover:opacity-100 transition-all duration-150 hover:bg-amber-300 hover:text-amber-800"
-                    title="导出会话"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                  </button>
-                  {/* 删除按钮 */}
-                  <button
-                    onClick={(e) => handleDelete(session.id, e)}
-                    className={`flex items-center justify-center w-7 h-7 rounded-lg border transition-all duration-150 ${
-                      isDeleting
-                        ? 'bg-red-100 text-red-500 border-red-300 opacity-100'
-                        : 'bg-amber-200/80 text-amber-600 border-amber-300 opacity-0 group-hover:opacity-100 hover:bg-red-100 hover:text-red-500 hover:border-red-300'
-                    }`}
-                    title={isDeleting ? '再次点击确认删除' : '删除会话'}
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                <button className="icon-action" onClick={() => handleExport(session)} title="导出会话"><Download /></button>
+                <button className={`icon-action close-window ${isDeleting ? 'bg-red-100 text-red-700' : ''}`}
+                  onClick={() => handleDelete(session.id)} title={isDeleting ? '再次点击确认删除' : '删除会话'} disabled={busy && isActive}>
+                  <Trash2 />
+                </button>
               </div>
             );
           })
@@ -248,10 +163,11 @@ export function SessionList({
       </div>
 
       {/* 底部新建会话按钮 */}
-      <div className="flex-shrink-0 p-3 border-t border-amber-200 bg-amber-100/50">
+      <div className="flex-shrink-0 p-3 border-t border-cue-200 bg-cue-100/50">
         <button
           onClick={onNewSession}
-          className="w-full flex items-center justify-center gap-2 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-sm font-medium transition-colors duration-150 border border-amber-700"
+          disabled={busy}
+          className="w-full flex items-center justify-center gap-2 py-2.5 bg-cue-600 hover:bg-cue-700 disabled:opacity-50 text-white rounded-lg text-sm font-medium transition-colors duration-150 border border-cue-700"
         >
           <Plus className="w-4 h-4" />
           <span>新建会话</span>

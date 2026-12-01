@@ -23,7 +23,7 @@ function formatTimeDuration(ms: number): string {
 function getTimingColorClass(durationMs: number): string {
   const seconds = durationMs / 1000;
   if (seconds < 60) return 'text-green-600 bg-green-100';
-  if (seconds <= 180) return 'text-amber-600 bg-amber-100';
+  if (seconds <= 180) return 'text-cue-600 bg-cue-100';
   return 'text-red-500 bg-red-100';
 }
 
@@ -31,7 +31,7 @@ function getTimingColorClass(durationMs: number): string {
 function getBarColorClass(durationMs: number): string {
   const seconds = durationMs / 1000;
   if (seconds < 60) return 'bg-green-500';
-  if (seconds <= 180) return 'bg-amber-500';
+  if (seconds <= 180) return 'bg-cue-500';
   return 'bg-red-500';
 }
 
@@ -133,19 +133,19 @@ function RadarChart({
       <circle cx={p5.x} cy={p5.y} r="4" fill="#b45309" />
       
       {/* 标签 */}
-      <text x={max1.x} y={max1.y - 10} textAnchor="middle" className="text-[9px] fill-amber-800">
+      <text x={max1.x} y={max1.y - 10} textAnchor="middle" className="text-[9px] fill-cue-800">
         自信度 {confidence}
       </text>
-      <text x={max2.x + 8} y={max2.y - 5} textAnchor="start" className="text-[9px] fill-amber-800">
+      <text x={max2.x + 8} y={max2.y - 5} textAnchor="start" className="text-[9px] fill-cue-800">
         专业度 {professionalism}
       </text>
-      <text x={max3.x + 8} y={max3.y + 10} textAnchor="start" className="text-[9px] fill-amber-800">
+      <text x={max3.x + 8} y={max3.y + 10} textAnchor="start" className="text-[9px] fill-cue-800">
         深度 {depth}
       </text>
-      <text x={max4.x - 8} y={max4.y + 10} textAnchor="end" className="text-[9px] fill-amber-800">
+      <text x={max4.x - 8} y={max4.y + 10} textAnchor="end" className="text-[9px] fill-cue-800">
         理论实践 {theory_practice}
       </text>
-      <text x={max5.x - 8} y={max5.y - 5} textAnchor="end" className="text-[9px] fill-amber-800">
+      <text x={max5.x - 8} y={max5.y - 5} textAnchor="end" className="text-[9px] fill-cue-800">
         敏感度 {tech_sensitivity}
       </text>
     </svg>
@@ -169,8 +169,8 @@ function InsightCard({ insight, isExpanded, onToggle }: { insight: SessionInsigh
     },
     suggestion: {
       icon: <Lightbulb className="w-4 h-4" />,
-      bgColor: 'bg-amber-100',
-      textColor: 'text-amber-600',
+      bgColor: 'bg-cue-100',
+      textColor: 'text-cue-600',
       label: '改进建议',
     },
   };
@@ -179,20 +179,20 @@ function InsightCard({ insight, isExpanded, onToggle }: { insight: SessionInsigh
   const priorityLabels = ['低', '中', '高'];
 
   return (
-    <div className="bg-amber-100/50 border border-amber-200 rounded-lg overflow-hidden">
+    <div className="bg-cue-100/50 border border-cue-200 rounded-lg overflow-hidden">
       <button
         onClick={onToggle}
-        className="w-full flex items-center justify-between p-3 hover:bg-amber-100/70 transition-colors"
+        className="w-full flex items-center justify-between p-3 hover:bg-cue-100/70 transition-colors"
       >
         <div className="flex items-center gap-2">
           <span className={`${config.bgColor} ${config.textColor} p-1 rounded`}>
             {config.icon}
           </span>
-          <span className="text-sm font-medium text-amber-900">{insight.title}</span>
+          <span className="text-sm font-medium text-cue-900">{insight.title}</span>
           {insight.insight_type === 'knowledge_gap' && (
             <span className={`text-[10px] px-1.5 py-0.5 rounded ${
               insight.priority >= 2 ? 'bg-red-200 text-red-700' :
-              insight.priority === 1 ? 'bg-amber-200 text-amber-700' :
+              insight.priority === 1 ? 'bg-cue-200 text-cue-700' :
               'bg-gray-200 text-gray-600'
             }`}>
               {priorityLabels[insight.priority] || '低'}
@@ -200,13 +200,13 @@ function InsightCard({ insight, isExpanded, onToggle }: { insight: SessionInsigh
           )}
         </div>
         {isExpanded ? (
-          <ChevronUp className="w-4 h-4 text-amber-500" />
+          <ChevronUp className="w-4 h-4 text-cue-500" />
         ) : (
-          <ChevronDown className="w-4 h-4 text-amber-500" />
+          <ChevronDown className="w-4 h-4 text-cue-500" />
         )}
       </button>
       {isExpanded && (
-        <div className="px-3 pb-3 text-sm text-amber-700 border-t border-amber-200 pt-2">
+        <div className="px-3 pb-3 text-sm text-cue-700 border-t border-cue-200 pt-2">
           {insight.detail}
         </div>
       )}
@@ -219,16 +219,16 @@ function MessageScoreCard({ score, index }: { score: MessageScore; index: number
   const [isExpanded, setIsExpanded] = useState(false);
 
   return (
-    <div className="bg-amber-100/30 border border-amber-200 rounded-lg overflow-hidden">
+    <div className="bg-cue-100/30 border border-cue-200 rounded-lg overflow-hidden">
       <button
         onClick={() => setIsExpanded(!isExpanded)}
-        className="w-full flex items-center justify-between p-3 hover:bg-amber-100/50 transition-colors"
+        className="w-full flex items-center justify-between p-3 hover:bg-cue-100/50 transition-colors"
       >
         <div className="flex items-center gap-3">
-          <span className="text-xs text-amber-500 font-mono">Q{index + 1}</span>
+          <span className="text-xs text-cue-500 font-mono">Q{index + 1}</span>
           <div className="flex items-center gap-2">
             {score.topic_tags.slice(0, 2).map((tag, i) => (
-              <span key={i} className="text-[10px] px-1.5 py-0.5 bg-amber-200/60 text-amber-700 rounded">
+              <span key={i} className="text-[10px] px-1.5 py-0.5 bg-cue-200/60 text-cue-700 rounded">
                 {tag}
               </span>
             ))}
@@ -243,26 +243,26 @@ function MessageScoreCard({ score, index }: { score: MessageScore; index: number
             {score.overall_score}分
           </span>
           {isExpanded ? (
-            <ChevronUp className="w-4 h-4 text-amber-500" />
+            <ChevronUp className="w-4 h-4 text-cue-500" />
           ) : (
-            <ChevronDown className="w-4 h-4 text-amber-500" />
+            <ChevronDown className="w-4 h-4 text-cue-500" />
           )}
         </div>
       </button>
       {isExpanded && (
-        <div className="px-3 pb-3 border-t border-amber-200 pt-2 space-y-2">
+        <div className="px-3 pb-3 border-t border-cue-200 pt-2 space-y-2">
           {/* 五个维度分数 */}
-          <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-amber-600">
-            <span>自信度: <b className="text-amber-800">{score.confidence_score}</b></span>
-            <span>专业度: <b className="text-amber-800">{score.professionalism_score}</b></span>
-            <span>技术深度: <b className="text-amber-800">{score.depth_score}</b></span>
-            <span>理论实践: <b className="text-amber-800">{score.theory_practice_score}</b></span>
-            <span>技术敏感度: <b className="text-amber-800">{score.tech_sensitivity_score}</b></span>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-cue-600">
+            <span>自信度: <b className="text-cue-800">{score.confidence_score}</b></span>
+            <span>专业度: <b className="text-cue-800">{score.professionalism_score}</b></span>
+            <span>技术深度: <b className="text-cue-800">{score.depth_score}</b></span>
+            <span>理论实践: <b className="text-cue-800">{score.theory_practice_score}</b></span>
+            <span>技术敏感度: <b className="text-cue-800">{score.tech_sensitivity_score}</b></span>
           </div>
           {/* AI 反馈 */}
           {score.feedback && (
-            <div className="bg-amber-800/5 rounded p-2 text-xs text-amber-700">
-              <span className="text-amber-500">💡 </span>
+            <div className="bg-cue-800/5 rounded p-2 text-xs text-cue-700">
+              <span className="text-cue-500">💡 </span>
               {score.feedback}
             </div>
           )}
@@ -303,7 +303,7 @@ function InsightSection({
 
   return (
     <div className="space-y-2">
-      <h4 className="flex items-center gap-2 text-sm font-medium text-amber-900">
+      <h4 className="flex items-center gap-2 text-sm font-medium text-cue-900">
         {icon}
         {title} ({filteredInsights.length})
       </h4>
@@ -332,11 +332,11 @@ export function ReviewReport({ report, timingStats }: ReviewReportProps) {
   return (
     <div className="space-y-6">
       {/* 综合评分区域 */}
-      <div className="bg-amber-800/10 rounded-xl p-4">
+      <div className="bg-cue-800/10 rounded-xl p-4">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h4 className="text-lg font-bold text-amber-900">综合评分</h4>
-            <p className="text-xs text-amber-600 mt-0.5">
+            <h4 className="text-lg font-bold text-cue-900">综合评分</h4>
+            <p className="text-xs text-cue-600 mt-0.5">
               基于 {report.scored_count} 条作答的评估
             </p>
           </div>
@@ -347,7 +347,7 @@ export function ReviewReport({ report, timingStats }: ReviewReportProps) {
               'text-red-500'
             }`}>
               {report.overall_score}
-              <span className="text-lg text-amber-400">/100</span>
+              <span className="text-lg text-cue-400">/100</span>
             </div>
           </div>
         </div>
@@ -373,20 +373,20 @@ export function ReviewReport({ report, timingStats }: ReviewReportProps) {
       {/* 回答用时统计 */}
       {timingStats && (
         <div className="space-y-3">
-          <h4 className="flex items-center gap-2 text-sm font-medium text-amber-900">
-            <Clock className="w-4 h-4 text-amber-600" />
+          <h4 className="flex items-center gap-2 text-sm font-medium text-cue-900">
+            <Clock className="w-4 h-4 text-cue-600" />
             回答用时统计
           </h4>
 
           {/* 概览卡片区 */}
           <div className="grid grid-cols-4 gap-2">
-            <div className="bg-amber-100/50 rounded-lg p-2 text-center">
-              <div className="text-xs text-amber-600">总时长</div>
-              <div className="text-sm font-bold text-amber-900">{formatTimeDuration(timingStats.totalDurationMs)}</div>
+            <div className="bg-cue-100/50 rounded-lg p-2 text-center">
+              <div className="text-xs text-cue-600">总时长</div>
+              <div className="text-sm font-bold text-cue-900">{formatTimeDuration(timingStats.totalDurationMs)}</div>
             </div>
-            <div className="bg-amber-100/50 rounded-lg p-2 text-center">
-              <div className="text-xs text-amber-600">平均用时</div>
-              <div className="text-sm font-bold text-amber-900">{formatTimeDuration(timingStats.averageDurationMs)}</div>
+            <div className="bg-cue-100/50 rounded-lg p-2 text-center">
+              <div className="text-xs text-cue-600">平均用时</div>
+              <div className="text-sm font-bold text-cue-900">{formatTimeDuration(timingStats.averageDurationMs)}</div>
             </div>
             <div className="bg-green-100/50 rounded-lg p-2 text-center">
               <div className="text-xs text-green-600">最快</div>
@@ -405,11 +405,11 @@ export function ReviewReport({ report, timingStats }: ReviewReportProps) {
               const barWidth = Math.max(10, (timing.durationMs / timingStats.slowestDurationMs) * 100);
               
               return (
-                <div key={idx} className="bg-amber-50 border border-amber-200/50 rounded-lg p-2">
+                <div key={idx} className="bg-cue-50 border border-cue-200/50 rounded-lg p-2">
                   <div className="flex items-center justify-between mb-1">
                     <div className="flex items-center gap-2 flex-1 min-w-0">
-                      <span className="text-xs text-amber-500 font-mono shrink-0">Q{timing.questionIndex + 1}</span>
-                      <span className="text-xs text-amber-700 truncate" title={timing.questionContent}>
+                      <span className="text-xs text-cue-500 font-mono shrink-0">Q{timing.questionIndex + 1}</span>
+                      <span className="text-xs text-cue-700 truncate" title={timing.questionContent}>
                         {timing.questionContent.length > 50 
                           ? timing.questionContent.substring(0, 50) + '...' 
                           : timing.questionContent}
@@ -420,7 +420,7 @@ export function ReviewReport({ report, timingStats }: ReviewReportProps) {
                     </span>
                   </div>
                   {/* 水平柱状图 */}
-                  <div className="h-1.5 bg-amber-200/30 rounded-full overflow-hidden">
+                  <div className="h-1.5 bg-cue-200/30 rounded-full overflow-hidden">
                     <div 
                       className={`h-full rounded-full transition-all ${getBarColorClass(timing.durationMs)}`}
                       style={{ width: `${barWidth}%` }}
@@ -432,13 +432,13 @@ export function ReviewReport({ report, timingStats }: ReviewReportProps) {
           </div>
 
           {/* 用时说明 */}
-          <div className="flex items-center justify-center gap-4 text-[10px] text-amber-500">
+          <div className="flex items-center justify-center gap-4 text-[10px] text-cue-500">
             <span className="flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-green-500"></span>
               &lt;60秒 优秀
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+              <span className="w-2 h-2 rounded-full bg-cue-500"></span>
               60-180秒 正常
             </span>
             <span className="flex items-center gap-1">
@@ -460,14 +460,14 @@ export function ReviewReport({ report, timingStats }: ReviewReportProps) {
       {/* 改进建议 */}
       <InsightSection
         title="改进建议"
-        icon={<span className="text-amber-500">💡</span>}
+        icon={<span className="text-cue-500">💡</span>}
         insights={report.insights}
         type="suggestion"
       />
 
       {/* 逐题作答评分详情 */}
       <div className="space-y-2">
-        <h4 className="flex items-center gap-2 text-sm font-medium text-amber-900">
+        <h4 className="flex items-center gap-2 text-sm font-medium text-cue-900">
           📋 你的作答评分
         </h4>
         <div className="space-y-2">
@@ -478,7 +478,7 @@ export function ReviewReport({ report, timingStats }: ReviewReportProps) {
         {report.message_scores.length > 5 && (
           <button
             onClick={() => setShowAllScores(!showAllScores)}
-            className="w-full py-2 text-xs text-amber-600 hover:text-amber-800 hover:bg-amber-100 rounded-lg transition-colors"
+            className="w-full py-2 text-xs text-cue-600 hover:text-cue-800 hover:bg-cue-100 rounded-lg transition-colors"
           >
             {showAllScores ? '收起' : `查看全部 ${report.message_scores.length} 条评分`}
           </button>

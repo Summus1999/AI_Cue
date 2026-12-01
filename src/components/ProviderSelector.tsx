@@ -51,23 +51,23 @@ export function ProviderSelector({
     <div className="space-y-4">
       {/* Provider 选择 */}
       <div className="space-y-2">
-        <label className="text-xs font-medium text-amber-700 uppercase tracking-wider">
+        <label className="text-xs font-medium text-cue-700 uppercase tracking-wider">
           AI 模型提供商
         </label>
         <div className="relative">
           <button
             onClick={() => setIsProviderDropdownOpen(!isProviderDropdownOpen)}
-            className="w-full flex items-center justify-between px-3 py-2.5 bg-white/80 border border-amber-300 rounded-lg text-sm text-amber-900 hover:border-amber-400 transition-colors"
+            className="w-full flex items-center justify-between px-3 py-2.5 bg-white/80 border border-cue-300 rounded-lg text-sm text-cue-900 hover:border-cue-400 transition-colors"
           >
             <div className="flex items-center gap-2">
               <span className="font-medium">{currentProvider?.name}</span>
-              <span className="text-xs text-amber-500">{currentProvider?.description}</span>
+              <span className="text-xs text-cue-500">{currentProvider?.description}</span>
             </div>
-            <ChevronDown className={`w-4 h-4 text-amber-600 transition-transform ${isProviderDropdownOpen ? 'rotate-180' : ''}`} />
+            <ChevronDown className={`w-4 h-4 text-cue-600 transition-transform ${isProviderDropdownOpen ? 'rotate-180' : ''}`} />
           </button>
 
           {isProviderDropdownOpen && (
-            <div className="absolute top-full left-0 right-0 mt-1 py-1 bg-white border border-amber-200 rounded-lg shadow-lg z-20 max-h-48 overflow-y-auto">
+            <div className="absolute top-full left-0 right-0 mt-1 py-1 bg-white border border-cue-200 rounded-lg shadow-lg z-20 max-h-48 overflow-y-auto">
               {PROVIDERS.map((provider) => (
                 <button
                   key={provider.id}
@@ -78,17 +78,17 @@ export function ProviderSelector({
                   }}
                   className={`w-full px-3 py-2.5 text-left transition-colors flex flex-col gap-0.5 ${
                     activeProvider === provider.id
-                      ? 'bg-amber-100 text-amber-900'
-                      : 'text-amber-800 hover:bg-amber-50'
+                      ? 'bg-cue-100 text-cue-900'
+                      : 'text-cue-800 hover:bg-cue-50'
                   }`}
                 >
                   <div className="flex items-center gap-2">
-                    {activeProvider === provider.id && <Check className="w-4 h-4 text-amber-600" />}
+                    {activeProvider === provider.id && <Check className="w-4 h-4 text-cue-600" />}
                     <span className={activeProvider === provider.id ? 'font-medium' : 'pl-6'}>
                       {provider.name}
                     </span>
                   </div>
-                  <span className={`text-xs ${activeProvider === provider.id ? 'text-amber-600' : 'text-amber-500'} ${activeProvider === provider.id ? '' : 'pl-6'}`}>
+                  <span className={`text-xs ${activeProvider === provider.id ? 'text-cue-600' : 'text-cue-500'} ${activeProvider === provider.id ? '' : 'pl-6'}`}>
                     {provider.description}
                   </span>
                 </button>
@@ -99,10 +99,10 @@ export function ProviderSelector({
       </div>
 
       {/* 动态配置区 */}
-      <div className="space-y-3 p-3 bg-amber-100/30 border border-amber-200 rounded-lg">
+      <div className="space-y-3 p-3 bg-cue-100/30 border border-cue-200 rounded-lg">
         {/* API Key */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-amber-700">
+          <label className="text-xs font-medium text-cue-700">
             API Key <span className="text-red-500">*</span>
           </label>
           <div className="relative">
@@ -111,12 +111,12 @@ export function ProviderSelector({
               value={providerConfig.apiKey}
               onChange={(e) => onConfigChange({ ...providerConfig, apiKey: e.target.value })}
               placeholder={`输入 ${currentProvider?.name} 的 API Key`}
-              className="w-full px-3 py-2 pr-10 bg-white/80 border border-amber-300 rounded-lg text-sm text-amber-900 placeholder:text-amber-400 focus:outline-none focus:border-amber-500 transition-colors"
+              className="w-full px-3 py-2 pr-10 bg-white/80 border border-cue-300 rounded-lg text-sm text-cue-900 placeholder:text-cue-400 focus:outline-none focus:border-cue-500 transition-colors"
             />
             <button
               type="button"
               onClick={() => setShowApiKey(!showApiKey)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-amber-500 hover:text-amber-700 transition-colors"
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-cue-500 hover:text-cue-700 transition-colors"
             >
               {showApiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
@@ -125,42 +125,42 @@ export function ProviderSelector({
 
         {/* Base URL（可选） */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-amber-700">
-            Base URL <span className="text-amber-500 font-normal">(可选)</span>
+          <label className="text-xs font-medium text-cue-700">
+            Base URL <span className="text-cue-500 font-normal">(可选)</span>
           </label>
           <input
             type="text"
             value={providerConfig.baseUrl || ''}
             onChange={(e) => onConfigChange({ ...providerConfig, baseUrl: e.target.value })}
             placeholder={currentProvider?.defaultBaseUrl}
-            className="w-full px-3 py-2 bg-white/80 border border-amber-300 rounded-lg text-sm text-amber-900 placeholder:text-amber-400 focus:outline-none focus:border-amber-500 transition-colors"
+            className="w-full px-3 py-2 bg-white/80 border border-cue-300 rounded-lg text-sm text-cue-900 placeholder:text-cue-400 focus:outline-none focus:border-cue-500 transition-colors"
           />
-          <p className="text-[10px] text-amber-500">
+          <p className="text-[10px] text-cue-500">
             留空使用默认地址，支持自定义私有化部署地址
           </p>
         </div>
 
         {/* 模型选择 */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-amber-700">
+          <label className="text-xs font-medium text-cue-700">
             模型 <span className="text-red-500">*</span>
           </label>
           <div className="relative">
             <button
               onClick={() => setIsModelDropdownOpen(!isModelDropdownOpen)}
-              className="w-full flex items-center justify-between px-3 py-2 bg-white/80 border border-amber-300 rounded-lg text-sm text-amber-900 hover:border-amber-400 transition-colors"
+              className="w-full flex items-center justify-between px-3 py-2 bg-white/80 border border-cue-300 rounded-lg text-sm text-cue-900 hover:border-cue-400 transition-colors"
             >
               <div className="flex items-center gap-2">
                 <span>{selectedModel?.name || providerConfig.model}</span>
                 {selectedModel && (
-                  <span className="text-xs text-amber-500">{selectedModel.description}</span>
+                  <span className="text-xs text-cue-500">{selectedModel.description}</span>
                 )}
               </div>
-              <ChevronDown className={`w-4 h-4 text-amber-600 transition-transform ${isModelDropdownOpen ? 'rotate-180' : ''}`} />
+              <ChevronDown className={`w-4 h-4 text-cue-600 transition-transform ${isModelDropdownOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {isModelDropdownOpen && (
-              <div className="absolute top-full left-0 right-0 mt-1 py-1 bg-white border border-amber-200 rounded-lg shadow-lg z-10 max-h-48 overflow-y-auto scrollbar-hide">
+              <div className="absolute top-full left-0 right-0 mt-1 py-1 bg-white border border-cue-200 rounded-lg shadow-lg z-10 max-h-48 overflow-y-auto scrollbar-hide">
                 {availableModels.map((model) => (
                   <button
                     key={model.id}
@@ -170,17 +170,17 @@ export function ProviderSelector({
                     }}
                     className={`w-full px-3 py-2 text-left transition-colors flex flex-col gap-0.5 ${
                       providerConfig.model === model.id
-                        ? 'bg-amber-100 text-amber-900'
-                        : 'text-amber-800 hover:bg-amber-50'
+                        ? 'bg-cue-100 text-cue-900'
+                        : 'text-cue-800 hover:bg-cue-50'
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      {providerConfig.model === model.id && <Check className="w-4 h-4 text-amber-600" />}
+                      {providerConfig.model === model.id && <Check className="w-4 h-4 text-cue-600" />}
                       <span className={providerConfig.model === model.id ? 'font-medium' : 'pl-6'}>
                         {model.name}
                       </span>
                     </div>
-                    <span className={`text-xs ${providerConfig.model === model.id ? 'text-amber-600' : 'text-amber-500'} ${providerConfig.model === model.id ? '' : 'pl-6'}`}>
+                    <span className={`text-xs ${providerConfig.model === model.id ? 'text-cue-600' : 'text-cue-500'} ${providerConfig.model === model.id ? '' : 'pl-6'}`}>
                       {model.description}
                     </span>
                   </button>
@@ -196,7 +196,7 @@ export function ProviderSelector({
             type="button"
             onClick={handleTestConnection}
             disabled={testing || !providerConfig.apiKey?.trim()}
-            className="flex items-center gap-2 px-4 py-2 bg-amber-200/80 hover:bg-amber-300/80 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg text-sm text-amber-800 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-cue-200/80 hover:bg-cue-300/80 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg text-sm text-cue-800 transition-colors"
           >
             {testing ? (
               <>

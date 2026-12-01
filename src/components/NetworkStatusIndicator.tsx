@@ -58,12 +58,12 @@ export function NetworkStatusIndicator({ className }: Props) {
     markDegradationRead();
   };
 
-  // 颜色方案（与咖啡色主题协调）
+  // 状态文字和颜色同步，弱视用户也能识别连接异常。
   const colors = {
     connected: 'bg-emerald-500',
     degraded: 'bg-amber-500',
     disconnected: 'bg-red-500',
-    checking: 'bg-amber-400 animate-pulse',
+    checking: 'bg-cue-400 animate-pulse',
   };
 
   const labels: Record<NetworkStatus['state'], string> = {
@@ -88,23 +88,23 @@ export function NetworkStatusIndicator({ className }: Props) {
       {/* 降级 Toast */}
       {toastEvent && (
         <div className="fixed bottom-4 right-4 z-[100] animate-slide-up">
-          <div className="bg-amber-900/95 backdrop-blur text-amber-50 rounded-xl px-4 py-3 shadow-2xl border border-amber-600/50 max-w-sm">
+          <div className="bg-cue-900/95 backdrop-blur text-cue-50 rounded-xl px-4 py-3 shadow-2xl border border-cue-600/50 max-w-sm">
             {/* 标题行 */}
             <div className="flex items-center gap-2 mb-2">
-              <span className="text-amber-400 text-base">&#9888;</span>
+              <span className="text-cue-300 text-base">&#9888;</span>
               <span className="font-semibold text-sm">智能路由降级</span>
             </div>
 
             {/* 路由信息 */}
             <div className="text-xs space-y-1 mb-2">
-              <div className="text-amber-300">
+              <div className="text-cue-300">
                 首选
-                <span className="text-amber-100 font-medium mx-1">
+                <span className="text-cue-100 font-medium mx-1">
                   {toastEvent.intendedModel}
                 </span>
                 {REASON_LABELS[toastEvent.reason] || '不可用'}
               </div>
-              <div className="text-amber-300">
+              <div className="text-cue-300">
                 已切换至
                 <span className="text-emerald-300 font-medium mx-1">
                   {toastEvent.actualModel || toastEvent.actualProvider}
@@ -114,7 +114,7 @@ export function NetworkStatusIndicator({ className }: Props) {
 
             {/* 跳过的候选 */}
             {toastEvent.skippedCandidates.length > 0 && (
-              <div className="text-[10px] text-amber-500/80 mb-2 truncate">
+              <div className="text-[10px] text-cue-200 mb-2 truncate">
                 跳过:{' '}
                 {toastEvent.skippedCandidates.slice(0, 3).map((c, i) => (
                   <span key={i}>
@@ -130,7 +130,7 @@ export function NetworkStatusIndicator({ className }: Props) {
             <div className="flex gap-2 justify-end">
               <button
                 onClick={dismissToast}
-                className="text-xs text-amber-400 hover:text-amber-200 transition-colors px-2 py-0.5"
+                className="text-xs text-cue-300 hover:text-cue-200 transition-colors px-2 py-0.5"
               >
                 知道了
               </button>
@@ -142,6 +142,8 @@ export function NetworkStatusIndicator({ className }: Props) {
       {/* 指示灯本体 */}
       <div
         className={`relative ${className}`}
+        onFocus={() => setShowTooltip(true)}
+        onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setShowTooltip(false); }}
         onMouseEnter={() => setShowTooltip(true)}
         onMouseLeave={() => {
           setShowTooltip(false);
@@ -149,21 +151,21 @@ export function NetworkStatusIndicator({ className }: Props) {
         }}
       >
         {/* 指示灯 */}
-        <div
-          className={`w-2 h-2 rounded-full ${colors[status.state]} cursor-pointer transition-colors duration-300`}
-          onClick={handleClick}
-          title="点击刷新"
-        />
+        <button type="button" className="connection-label rounded-md px-1 py-1.5"
+          onClick={handleClick} title="刷新连接状态" aria-label={`${labels[status.state]}，刷新连接状态`}>
+          <span aria-hidden="true" className={`w-2 h-2 rounded-full ${colors[status.state]}`} />
+          {labels[status.state]}
+        </button>
 
         {/* Tooltip */}
         {showTooltip && (
           <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 z-50">
-            <div className="bg-amber-900 text-amber-50 text-xs rounded-lg px-3 py-2 shadow-lg whitespace-nowrap border border-amber-700">
+            <div className="bg-cue-900 text-cue-50 text-xs rounded-lg px-3 py-2 shadow-lg whitespace-nowrap border border-cue-700">
               <div className="font-medium">{labels[status.state]}</div>
               {status.latencyMs !== null && (
-                <div className="text-amber-200 mt-1">延迟: {status.latencyMs}ms</div>
+                <div className="text-cue-200 mt-1">延迟: {status.latencyMs}ms</div>
               )}
-              <div className="text-amber-300 mt-1">
+              <div className="text-cue-300 mt-1">
                 上次检测: {status.lastCheck.toLocaleTimeString()}
               </div>
               {status.errorDetail && (
@@ -175,13 +177,13 @@ export function NetworkStatusIndicator({ className }: Props) {
               {/* 降级历史折叠区 */}
               {degradationEvents.length > 0 && (
                 <>
-                  <div className="border-t border-amber-700/50 my-2" />
+                  <div className="border-t border-cue-700/50 my-2" />
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
                       setShowDegradationHistory(!showDegradationHistory);
                     }}
-                    className="flex items-center gap-1 text-amber-400 hover:text-amber-200 transition-colors w-full text-left"
+                    className="flex items-center gap-1 text-cue-300 hover:text-cue-200 transition-colors w-full text-left"
                   >
                     <span className="text-[10px]">
                       {showDegradationHistory ? '▲' : '▼'}
@@ -194,17 +196,17 @@ export function NetworkStatusIndicator({ className }: Props) {
                   {showDegradationHistory && (
                     <div className="mt-1.5 space-y-1 max-h-32 overflow-y-auto">
                       {degradationEvents.slice(0, 10).map((evt) => (
-                        <div key={evt.id} className="text-[10px] text-amber-400/80 flex items-start gap-1">
-                          <span className="text-amber-500 flex-shrink-0">{formatTime(evt.timestamp)}</span>
+                        <div key={evt.id} className="text-[10px] text-cue-200 flex items-start gap-1">
+                          <span className="text-cue-300 flex-shrink-0">{formatTime(evt.timestamp)}</span>
                           <span className="truncate">
                             {evt.intendedModel}
-                            <span className="text-amber-600 mx-0.5">&rarr;</span>
+                            <span className="text-cue-300 mx-0.5">&rarr;</span>
                             {evt.actualModel || evt.actualProvider}
                           </span>
                         </div>
                       ))}
                       {degradationEvents.length > 10 && (
-                        <div className="text-[10px] text-amber-600">
+                        <div className="text-[10px] text-cue-200">
                           ...及其他 {degradationEvents.length - 10} 条
                         </div>
                       )}
@@ -214,7 +216,7 @@ export function NetworkStatusIndicator({ className }: Props) {
               )}
             </div>
             {/* 小三角 */}
-            <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-amber-900 border-l border-t border-amber-700 rotate-45" />
+            <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-cue-900 border-l border-t border-cue-700 rotate-45" />
           </div>
         )}
       </div>

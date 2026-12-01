@@ -198,11 +198,11 @@ export function MessageContent({
 
       {/* 未完成提示 + 继续生成按钮（仅对 assistant 消息显示） */}
       {variant === 'assistant' && !isComplete && !isGenerating && (
-        <div className="mt-3 pt-3 border-t border-amber-200/30">
-          <div className="flex items-center gap-2 text-xs text-amber-300">
-            <span>⚠️ 回答未完成</span>
+        <div className="mt-3 pt-3 border-t border-cue-200">
+          <div className="flex items-center gap-2 text-xs text-cue-700">
+            <span>回答未完成</span>
             {interruptReason && (
-              <span className="text-amber-400">
+              <span className="text-cue-400">
                 ({getInterruptReasonText(interruptReason)})
               </span>
             )}
@@ -213,8 +213,8 @@ export function MessageContent({
               disabled={isGenerating}
               className={`mt-2 flex items-center gap-1.5 px-3 py-1.5 text-white text-xs rounded-lg transition-colors ${
                 isGenerating
-                  ? 'bg-amber-400 cursor-not-allowed opacity-60'
-                  : 'bg-amber-600 hover:bg-amber-500 active:bg-amber-700'
+                  ? 'bg-cue-400 cursor-not-allowed opacity-60'
+                  : 'bg-cue-600 hover:bg-cue-500 active:bg-cue-700'
               }`}
             >
               <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">

@@ -1,5 +1,6 @@
+import { PanelHeader } from './workspace/PanelHeader';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ArrowLeft, Database, PlusCircle, RefreshCw, Trash2 } from 'lucide-react';
+import { PlusCircle, RefreshCw, Trash2 } from 'lucide-react';
 import { useRagStore } from '../store/rag';
 import { loadConfig } from '../store/config';
 import { KnowledgeImportPanel } from './knowledge/KnowledgeImportPanel';
@@ -64,25 +65,25 @@ function CreateKnowledgeBaseForm({
   return (
     <>
       <label className="block">
-        <span className="text-xs font-medium text-amber-700">知识库名称</span>
+        <span className="text-xs font-medium text-cue-700">知识库名称</span>
         <input
           type="text"
           value={name}
           onChange={(event) => onNameChange(event.target.value)}
           placeholder="例如：面试题库 / 项目文档 / 算法笔记"
           autoFocus={autoFocusName}
-          className="mt-1 w-full rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-sm text-amber-900 placeholder:text-amber-400 focus:border-amber-500 focus:outline-none"
+          className="mt-1 w-full rounded-xl border border-cue-300 bg-white px-3 py-2.5 text-sm text-cue-900 placeholder:text-cue-400 focus:border-cue-500 focus:outline-none"
         />
       </label>
 
       <label className="block">
-        <span className="text-xs font-medium text-amber-700">描述（可选）</span>
+        <span className="text-xs font-medium text-cue-700">描述（可选）</span>
         <input
           type="text"
           value={description}
           onChange={(event) => onDescriptionChange(event.target.value)}
           placeholder="说明这个知识库主要放什么资料，便于后续区分"
-          className="mt-1 w-full rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-sm text-amber-900 placeholder:text-amber-400 focus:border-amber-500 focus:outline-none"
+          className="mt-1 w-full rounded-xl border border-cue-300 bg-white px-3 py-2.5 text-sm text-cue-900 placeholder:text-cue-400 focus:border-cue-500 focus:outline-none"
         />
       </label>
 
@@ -97,7 +98,7 @@ function CreateKnowledgeBaseForm({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-xl border border-amber-300 bg-white px-4 py-2 text-sm font-medium text-amber-700 transition-colors hover:bg-amber-50"
+            className="rounded-xl border border-cue-300 bg-white px-4 py-2 text-sm font-medium text-cue-700 transition-colors hover:bg-cue-50"
           >
             取消
           </button>
@@ -105,7 +106,7 @@ function CreateKnowledgeBaseForm({
         <button
           type="submit"
           disabled={!normalizedName || isCreating}
-          className="flex items-center gap-2 rounded-xl border border-amber-700 bg-amber-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex items-center gap-2 rounded-xl border border-cue-700 bg-cue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-cue-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <PlusCircle className="w-4 h-4" />
           {isCreating ? '创建中...' : '创建知识库'}
@@ -375,22 +376,8 @@ export function KnowledgeBasePanel({ onBack }: KnowledgeBasePanelProps) {
   };
 
   return (
-    <div className="flex flex-col w-full h-full bg-amber-50 text-amber-900 overflow-hidden rounded-2xl">
-      <div
-        data-tauri-drag-region
-        className="flex-shrink-0 flex items-center justify-between h-10 px-4 bg-amber-100/80 border-b border-amber-200 select-none"
-      >
-        <div className="flex items-center gap-2">
-          <button
-            onClick={onBack}
-            className="flex items-center justify-center w-6 h-6 rounded hover:bg-amber-200/50 transition-colors"
-            title="返回"
-          >
-            <ArrowLeft className="w-4 h-4 text-amber-700" />
-          </button>
-          <Database className="w-4 h-4 text-amber-700" />
-          <span className="text-xs font-medium text-amber-800 tracking-wide">知识库</span>
-        </div>
+    <div className="panel-page">
+      <PanelHeader title="知识库" onBack={onBack}>
         <button
           onClick={() => {
             setNewKnowledgeBaseName('');
@@ -398,7 +385,7 @@ export function KnowledgeBasePanel({ onBack }: KnowledgeBasePanelProps) {
             clearError();
             setShowCreateDialog(true);
           }}
-          className="flex items-center gap-1 px-2 h-6 rounded hover:bg-amber-200/60 text-xs text-amber-700 transition-colors"
+          className="flex items-center gap-1 px-2 h-6 rounded hover:bg-cue-200/60 text-xs text-cue-700 transition-colors"
           title="新建知识库"
         >
           <PlusCircle className="w-3 h-3" />
@@ -406,32 +393,31 @@ export function KnowledgeBasePanel({ onBack }: KnowledgeBasePanelProps) {
         </button>
         <button
           onClick={handleRefresh}
-          className="flex items-center gap-1 px-2 h-6 rounded hover:bg-amber-200/60 text-xs text-amber-700 transition-colors"
+          className="flex items-center gap-1 px-2 h-6 rounded hover:bg-cue-200/60 text-xs text-cue-700 transition-colors"
           title="刷新知识库"
         >
           <RefreshCw className="w-3 h-3" />
           刷新
         </button>
-      </div>
+      </PanelHeader>
 
-      <div className="flex-1 min-h-0 overflow-y-auto p-6">
+      <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-6">
         <div className="max-w-7xl mx-auto space-y-4">
-          <div className="rounded-2xl border border-amber-200 bg-white/70 p-5 shadow-sm">
+          <div className="rounded-2xl border border-cue-200 bg-white/70 p-5 shadow-sm">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="text-xs uppercase tracking-[0.24em] text-amber-500">Knowledge Base</p>
-                <h2 className="mt-2 text-xl font-semibold text-amber-950">
+                <h2 className="mt-2 text-xl font-semibold text-cue-950">
                   {currentKnowledgeBase ? currentKnowledgeBase.name : '知识库管理'}
                 </h2>
-                <p className="mt-2 text-sm leading-6 text-amber-800/80">
+                <p className="mt-2 text-sm leading-6 text-cue-800/80">
                   {currentKnowledgeBase
-                    ? '当前面板已经接入知识库维度统计，可直接查看文档规模、索引体量、逻辑存储占用和最近一次索引模型。'
-                    : '选择一个知识库后，可以查看该知识库的聚合统计、文档列表、导入状态与索引操作。'}
+                    ? '查看已导入的文档和索引进度。'
+                    : '创建或选择一个知识库，导入供回答参考的资料。'}
                 </p>
               </div>
-              <div className="min-w-28 rounded-2xl bg-amber-100 px-4 py-3 text-center">
-                <p className="text-[11px] uppercase tracking-[0.2em] text-amber-500">Bases</p>
-                <p className="mt-1 text-2xl font-semibold text-amber-900">{knowledgeBases.length}</p>
+              <div className="min-w-28 rounded-2xl bg-cue-100 px-4 py-3 text-center">
+                <p className="text-[11px] uppercase tracking-[0.2em] text-cue-500">Bases</p>
+                <p className="mt-1 text-2xl font-semibold text-cue-900">{knowledgeBases.length}</p>
               </div>
             </div>
 
@@ -478,15 +464,15 @@ export function KnowledgeBasePanel({ onBack }: KnowledgeBasePanelProps) {
                 ].map((item) => (
                   <div
                     key={item.label}
-                    className="rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3"
+                    className="rounded-2xl border border-cue-200 bg-cue-50/70 px-4 py-3"
                   >
-                    <p className="text-[11px] uppercase tracking-[0.18em] text-amber-500">
+                    <p className="text-[11px] uppercase tracking-[0.18em] text-cue-500">
                       {item.label}
                     </p>
-                    <p className="mt-2 text-lg font-semibold text-amber-950 break-all">
+                    <p className="mt-2 text-lg font-semibold text-cue-950 break-all">
                       {item.value}
                     </p>
-                    <p className="mt-1 text-xs leading-5 text-amber-700/80">
+                    <p className="mt-1 text-xs leading-5 text-cue-700/80">
                       {item.helper}
                     </p>
                   </div>
@@ -495,11 +481,11 @@ export function KnowledgeBasePanel({ onBack }: KnowledgeBasePanelProps) {
             )}
           </div>
 
-          <div className="rounded-2xl border border-amber-200 bg-white/80 p-5 shadow-sm">
+          <div className="rounded-2xl border border-cue-200 bg-white/80 p-5 shadow-sm">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-sm font-semibold text-amber-900">当前状态</h3>
-                <p className="mt-1 text-sm text-amber-700/80">
+                <h3 className="text-sm font-semibold text-cue-900">当前状态</h3>
+                <p className="mt-1 text-sm text-cue-700/80">
                   {isLoadingKnowledgeBases
                     ? '正在加载知识库列表...'
                     : currentKnowledgeBase
@@ -524,7 +510,7 @@ export function KnowledgeBasePanel({ onBack }: KnowledgeBasePanelProps) {
                       || isRetryingKnowledgeBase
                       || retryableDocumentCount === 0
                     }
-                    className="flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-100 px-3 py-2 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex items-center gap-1 rounded-xl border border-cue-300 bg-cue-100 px-3 py-2 text-xs font-medium text-cue-800 transition-colors hover:bg-cue-200 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isRetryingKnowledgeBase ? 'animate-spin' : ''}`} />
                     {isRetryingKnowledgeBase
@@ -544,7 +530,7 @@ export function KnowledgeBasePanel({ onBack }: KnowledgeBasePanelProps) {
                       || isRetryingKnowledgeBase
                       || currentDocuments.length === 0
                     }
-                    className="flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-100 px-3 py-2 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex items-center gap-1 rounded-xl border border-cue-300 bg-cue-100 px-3 py-2 text-xs font-medium text-cue-800 transition-colors hover:bg-cue-200 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isReindexingKnowledgeBase ? 'animate-spin' : ''}`} />
                     {isReindexingKnowledgeBase ? '整库重建中...' : '重建当前知识库'}
@@ -558,7 +544,7 @@ export function KnowledgeBasePanel({ onBack }: KnowledgeBasePanelProps) {
                     className={`flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${
                       confirmDeleteKnowledgeBaseId === currentKnowledgeBaseId
                         ? 'border-red-300 bg-red-100 text-red-700 hover:bg-red-200'
-                        : 'border-amber-300 bg-amber-100 text-amber-800 hover:bg-amber-200'
+                        : 'border-cue-300 bg-cue-100 text-cue-800 hover:bg-cue-200'
                     } disabled:cursor-not-allowed disabled:opacity-50`}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -595,19 +581,19 @@ export function KnowledgeBasePanel({ onBack }: KnowledgeBasePanelProps) {
                       onClick={() => handleSelectKnowledgeBase(knowledgeBase.id)}
                       className={`rounded-xl border px-4 py-3 text-left transition-colors ${
                         isActive
-                          ? 'border-amber-400 bg-amber-100/80'
-                          : 'border-amber-200 bg-amber-50/70 hover:bg-amber-100/80'
+                          ? 'border-cue-400 bg-cue-100/80'
+                          : 'border-cue-200 bg-cue-50/70 hover:bg-cue-100/80'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div>
-                          <p className="text-sm font-medium text-amber-900">{knowledgeBase.name}</p>
-                          <p className="mt-1 text-xs text-amber-700/80">
+                          <p className="text-sm font-medium text-cue-900">{knowledgeBase.name}</p>
+                          <p className="mt-1 text-xs text-cue-700/80">
                             {knowledgeBase.documentCount} 个文档
                           </p>
                         </div>
                         {isActive && (
-                          <span className="rounded-full bg-amber-600 px-2 py-1 text-[10px] font-medium text-white">
+                          <span className="rounded-full bg-cue-600 px-2 py-1 text-[10px] font-medium text-white">
                             当前
                           </span>
                         )}
@@ -621,16 +607,16 @@ export function KnowledgeBasePanel({ onBack }: KnowledgeBasePanelProps) {
             {!isLoadingKnowledgeBases && knowledgeBases.length === 0 && (
               <form
                 onSubmit={handleCreateKnowledgeBase}
-                className="mt-4 rounded-2xl border border-dashed border-amber-300 bg-amber-50/70 p-4"
+                className="mt-4 rounded-2xl border border-dashed border-cue-300 bg-cue-50/70 p-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h4 className="text-sm font-semibold text-amber-900">新建知识库</h4>
-                    <p className="mt-1 text-sm text-amber-700/80">
+                    <h4 className="text-sm font-semibold text-cue-900">新建知识库</h4>
+                    <p className="mt-1 text-sm text-cue-700/80">
                       当前还没有知识库。先创建一个知识库，随后就可以立即导入文档。
                     </p>
                   </div>
-                  <span className="rounded-full bg-white px-2 py-1 text-[11px] text-amber-700/80">
+                  <span className="rounded-full bg-white px-2 py-1 text-[11px] text-cue-700/80">
                     创建后自动选中
                   </span>
                 </div>
@@ -675,18 +661,18 @@ export function KnowledgeBasePanel({ onBack }: KnowledgeBasePanelProps) {
 
       {showCreateDialog && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
-          <div className="w-full max-w-lg rounded-2xl border border-amber-200 bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-lg rounded-2xl border border-cue-200 bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between gap-3">
-              <h3 className="text-lg font-semibold text-amber-900">新建知识库</h3>
+              <h3 className="text-lg font-semibold text-cue-900">新建知识库</h3>
               <button
                 type="button"
                 onClick={() => setShowCreateDialog(false)}
-                className="flex items-center justify-center w-8 h-8 rounded-lg hover:bg-amber-100 text-amber-600 transition-colors"
+                className="flex items-center justify-center w-8 h-8 rounded-lg hover:bg-cue-100 text-cue-600 transition-colors"
               >
                 <span className="text-lg leading-none">&times;</span>
               </button>
             </div>
-            <p className="mt-1 text-sm text-amber-700/80">
+            <p className="mt-1 text-sm text-cue-700/80">
               创建一个新的知识库，随后即可导入文档。
             </p>
 

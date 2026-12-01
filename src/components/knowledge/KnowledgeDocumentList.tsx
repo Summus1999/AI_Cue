@@ -74,29 +74,29 @@ export function KnowledgeDocumentList({
   onSelectDocument,
 }: KnowledgeDocumentListProps) {
   return (
-    <section className="rounded-2xl border border-amber-200 bg-white/80 p-5 shadow-sm">
+    <section className="rounded-2xl border border-cue-200 bg-white/80 p-5 shadow-sm">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-amber-900">文档列表</h3>
-          <p className="mt-1 text-sm text-amber-700/80">
+          <h3 className="text-sm font-semibold text-cue-900">文档列表</h3>
+          <p className="mt-1 text-sm text-cue-700/80">
             当前知识库下共有 {documents.length} 个文档，选择后会在右侧显示文档详情和 chunk 预览。
           </p>
         </div>
-        <div className="rounded-xl bg-amber-100 px-3 py-2 text-center">
-          <p className="text-[11px] uppercase tracking-[0.18em] text-amber-500">Docs</p>
-          <p className="mt-1 text-lg font-semibold text-amber-900">{documents.length}</p>
+        <div className="rounded-xl bg-cue-100 px-3 py-2 text-center">
+          <p className="text-[11px] uppercase tracking-[0.18em] text-cue-500">Docs</p>
+          <p className="mt-1 text-lg font-semibold text-cue-900">{documents.length}</p>
         </div>
       </div>
 
       {isLoading && (
-        <div className="mt-4 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
+        <div className="mt-4 flex items-center gap-2 rounded-xl border border-cue-200 bg-cue-50 px-4 py-3 text-sm text-cue-700">
           <LoaderCircle className="w-4 h-4 animate-spin" />
           正在加载文档列表...
         </div>
       )}
 
       {!isLoading && documents.length === 0 && (
-        <div className="mt-4 rounded-2xl border border-dashed border-amber-300 bg-amber-50/80 px-5 py-8 text-center text-sm text-amber-700/80">
+        <div className="mt-4 rounded-2xl border border-dashed border-cue-300 bg-cue-50/80 px-5 py-8 text-center text-sm text-cue-700/80">
           当前知识库还没有文档。你可以先在上方导入区选择文件并开始导入。
         </div>
       )}
@@ -114,33 +114,33 @@ export function KnowledgeDocumentList({
                 onClick={() => onSelectDocument(document.id)}
                 className={`w-full rounded-2xl border px-4 py-4 text-left transition-colors ${
                   isActive
-                    ? 'border-amber-400 bg-amber-100/90'
-                    : 'border-amber-200 bg-amber-50/60 hover:bg-amber-100/70'
+                    ? 'border-cue-400 bg-cue-100/90'
+                    : 'border-cue-200 bg-cue-50/60 hover:bg-cue-100/70'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <FileText className="w-4 h-4 flex-shrink-0 text-amber-700" />
-                      <p className="truncate text-sm font-medium text-amber-950">
+                      <FileText className="w-4 h-4 flex-shrink-0 text-cue-700" />
+                      <p className="truncate text-sm font-medium text-cue-950">
                         {document.title || document.fileName}
                       </p>
                     </div>
-                    <p className="mt-1 truncate text-xs text-amber-700/70">{document.fileName}</p>
+                    <p className="mt-1 truncate text-xs text-cue-700/70">{document.fileName}</p>
                   </div>
                   <div className="flex flex-col items-end gap-2">
                     <span className={`rounded-full px-2 py-1 text-[10px] font-medium ${state.className}`}>
                       {state.label}
                     </span>
                     {isActive && (
-                      <span className="rounded-full bg-amber-600 px-2 py-1 text-[10px] font-medium text-white">
+                      <span className="rounded-full bg-cue-600 px-2 py-1 text-[10px] font-medium text-white">
                         当前
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-amber-700/80">
+                <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-cue-700/80">
                   <span className="rounded-full bg-white/80 px-2 py-1">{document.chunkCount} 个 chunk</span>
                   <span className="rounded-full bg-white/80 px-2 py-1">{document.embeddingCount} 个 embedding</span>
                   <span className="rounded-full bg-white/80 px-2 py-1">{formatFileSize(document.sourceByteSize)}</span>

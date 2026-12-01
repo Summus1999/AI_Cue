@@ -97,7 +97,7 @@ export function FriendlyErrorCard({
         {primaryAction?.kind === 'settings' && onGoToSettings && (
           <button
             onClick={onGoToSettings}
-            className="flex items-center gap-1 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white text-xs rounded-lg transition-colors"
+            className="flex items-center gap-1 px-3 py-1.5 bg-cue-600 hover:bg-cue-700 active:bg-cue-800 text-white text-xs rounded-lg transition-colors"
           >
             <Settings className="w-3 h-3" />
             {primaryAction.label}
@@ -106,7 +106,7 @@ export function FriendlyErrorCard({
         {primaryAction?.kind === 'knowledge' && onGoToKnowledge && (
           <button
             onClick={onGoToKnowledge}
-            className="flex items-center gap-1 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white text-xs rounded-lg transition-colors"
+            className="flex items-center gap-1 px-3 py-1.5 bg-cue-600 hover:bg-cue-700 active:bg-cue-800 text-white text-xs rounded-lg transition-colors"
           >
             <Database className="w-3 h-3" />
             {primaryAction.label}
@@ -115,7 +115,7 @@ export function FriendlyErrorCard({
         {primaryAction?.kind === 'retry' && error.retryable && onRetry && (
           <button
             onClick={onRetry}
-            className="flex items-center gap-1 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white text-xs rounded-lg transition-colors"
+            className="flex items-center gap-1 px-3 py-1.5 bg-cue-600 hover:bg-cue-700 active:bg-cue-800 text-white text-xs rounded-lg transition-colors"
           >
             <RefreshCw className="w-3 h-3" />
             {primaryAction.label}
@@ -126,7 +126,7 @@ export function FriendlyErrorCard({
         {!primaryAction && error.retryable && onRetry && (
           <button
             onClick={onRetry}
-            className="flex items-center gap-1 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white text-xs rounded-lg transition-colors"
+            className="flex items-center gap-1 px-3 py-1.5 bg-cue-600 hover:bg-cue-700 active:bg-cue-800 text-white text-xs rounded-lg transition-colors"
           >
             <RefreshCw className="w-3 h-3" />
             重试
@@ -137,7 +137,7 @@ export function FriendlyErrorCard({
         {(originalError || timestamp) && (
           <button
             onClick={handleCopyDiagnostics}
-            className="flex items-center gap-1 px-2 py-1.5 text-xs text-amber-700 hover:text-amber-900 hover:bg-amber-100 rounded-lg transition-colors"
+            className="flex items-center gap-1 px-2 py-1.5 text-xs text-cue-700 hover:text-cue-900 hover:bg-cue-100 rounded-lg transition-colors"
           >
             <Copy className="w-3 h-3" />
             {copied ? '已复制' : '复制诊断'}

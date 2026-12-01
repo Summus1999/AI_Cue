@@ -1,5 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { X, Briefcase, FileText, Building2, Target, Upload, Loader2 } from 'lucide-react';
+import type { InterviewBackground } from '../store/config';
+import { isTauri } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { ragService } from '../services/ragService';
 import { createLogger } from '../services/logger';
@@ -7,7 +9,7 @@ import { createLogger } from '../services/logger';
 const log = createLogger('InterviewSetupDialog');
 
 interface InterviewSetupDialogProps {
-  isOpen: boolean;
+  background: InterviewBackground;
   onClose: () => void;
   // 新增 company 和 position 参数，用于个性化 prompt 注入
   onSubmit: (jd: string, resume: string, company: string, position: string) => void;
@@ -15,36 +17,25 @@ interface InterviewSetupDialogProps {
   submitLabel?: string;
 }
 
-export function InterviewSetupDialog({ isOpen, onClose, onSubmit, submitLabel = '开始面试' }: InterviewSetupDialogProps) {
-  const [jd, setJd] = useState('');
-  const [resume, setResume] = useState('');
-  const [company, setCompany] = useState('');
-  const [position, setPosition] = useState('');
+export function InterviewSetupDialog({ background, onClose, onSubmit, submitLabel = '开始面试' }: InterviewSetupDialogProps) {
+  const [jd, setJd] = useState(background.jd);
+  const [resume, setResume] = useState(background.resume);
+  const [company, setCompany] = useState(background.company);
+  const [position, setPosition] = useState(background.position);
   const [positionError, setPositionError] = useState('');
   const positionRef = useRef<HTMLInputElement>(null);
   // 简历文件导入状态
   const [isImportingResume, setIsImportingResume] = useState(false);
   const [resumeImportError, setResumeImportError] = useState('');
 
-  // 打开对话框时聚焦到岗位输入框
+  const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => positionRef.current?.focus(), 100);
-    }
-  }, [isOpen]);
-
-  // 重置表单
-  useEffect(() => {
-    if (isOpen) {
-      setJd('');
-      setResume('');
-      setCompany('');
-      setPosition('');
-      setPositionError('');
-      setResumeImportError('');
-      setIsImportingResume(false);
-    }
-  }, [isOpen]);
+    // 原生模态框负责 Tab 焦点边界，并在关闭时把焦点还给原入口。
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    positionRef.current?.focus();
+    return () => dialog?.close();
+  }, []);
 
   // 验证并提交，岗位必填，JD 改为可选
   const handleSubmit = useCallback(() => {
@@ -89,43 +80,31 @@ export function InterviewSetupDialog({ isOpen, onClose, onSubmit, submitLabel = 
 
   // 键盘事件处理
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    if (!e.nativeEvent.isComposing && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       handleSubmit();
     }
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      onClose();
-    }
-  }, [handleSubmit, onClose]);
-
-  // 点击遮罩层关闭
-  const handleBackdropClick = useCallback((e: React.MouseEvent) => {
-    if (e.target === e.currentTarget) {
-      onClose();
-    }
-  }, [onClose]);
-
-  if (!isOpen) return null;
+  }, [handleSubmit]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-      onClick={handleBackdropClick}
+    <dialog ref={dialogRef} aria-labelledby="interview-setup-title"
+      className="m-auto w-[min(560px,calc(100%-24px))] max-h-[92vh] rounded-xl border border-cue-200 bg-white p-0 text-cue-900 shadow-xl backdrop:bg-slate-950/40"
+      onCancel={e => { e.preventDefault(); onClose(); }}
+      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
       onKeyDown={handleKeyDown}
     >
-      <div className="bg-amber-50 rounded-xl shadow-xl w-[560px] max-h-[90vh] flex flex-col border border-amber-200">
+      <div className="flex max-h-[90vh] flex-col">
         {/* 标题栏 */}
-        <div className="flex items-center justify-between p-4 border-b border-amber-200 flex-shrink-0">
+        <div className="flex items-center justify-between p-4 border-b border-cue-200 flex-shrink-0">
           <div className="flex items-center gap-2">
-            <Briefcase className="w-4 h-4 text-amber-600" />
-            <h3 className="text-sm font-medium text-amber-900">面试设置</h3>
+            <Briefcase className="w-4 h-4 text-cue-600" />
+            <h2 id="interview-setup-title" className="text-base font-semibold text-cue-900">面试背景</h2>
           </div>
           <button
-            onClick={onClose}
-            className="p-1 hover:bg-amber-100 rounded transition-colors"
+            onClick={onClose} aria-label="关闭面试背景"
+            className="p-1 hover:bg-cue-100 rounded transition-colors"
           >
-            <X className="w-4 h-4 text-amber-600" />
+            <X className="w-4 h-4 text-cue-600" />
           </button>
         </div>
 
@@ -134,21 +113,21 @@ export function InterviewSetupDialog({ isOpen, onClose, onSubmit, submitLabel = 
           {/* 目标公司 + 岗位 并排 */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="flex items-center gap-1.5 text-xs font-medium text-amber-800 mb-2">
+              <label htmlFor="setup-company" className="flex items-center gap-1.5 text-xs font-medium text-cue-800 mb-2">
                 <Building2 className="w-3.5 h-3.5" />
                 目标公司
-                <span className="text-amber-400 text-[10px] ml-1">（可选）</span>
+                <span className="text-cue-400 text-[10px] ml-1">（可选）</span>
               </label>
               <input
                 type="text"
-                value={company}
+                id="setup-company" value={company}
                 onChange={(e) => setCompany(e.target.value)}
                 placeholder="如：字节跳动、阿里、腾讯"
-                className="w-full px-3 py-2 text-sm bg-amber-100/50 border border-amber-200 rounded-lg placeholder:text-amber-400 text-amber-900 focus:outline-none focus:ring-2 focus:ring-amber-300 focus:border-amber-300 transition-colors"
+                className="w-full px-3 py-2 text-sm bg-cue-100/50 border border-cue-200 rounded-lg placeholder:text-cue-400 text-cue-900 focus:outline-none focus:ring-2 focus:ring-cue-300 focus:border-cue-300 transition-colors"
               />
             </div>
             <div>
-              <label className="flex items-center gap-1.5 text-xs font-medium text-amber-800 mb-2">
+              <label htmlFor="setup-position" className="flex items-center gap-1.5 text-xs font-medium text-cue-800 mb-2">
                 <Target className="w-3.5 h-3.5" />
                 目标岗位
                 <span className="text-red-500">*</span>
@@ -156,60 +135,61 @@ export function InterviewSetupDialog({ isOpen, onClose, onSubmit, submitLabel = 
               <input
                 ref={positionRef}
                 type="text"
-                value={position}
+                id="setup-position" value={position} aria-required aria-invalid={Boolean(positionError)} aria-describedby={positionError ? 'position-error' : undefined}
                 onChange={(e) => {
                   setPosition(e.target.value);
                   if (positionError) setPositionError('');
                 }}
                 placeholder="如：高级后端工程师"
-                className={`w-full px-3 py-2 text-sm bg-amber-100/50 border rounded-lg placeholder:text-amber-400 text-amber-900 focus:outline-none focus:ring-2 transition-colors ${
+                className={`w-full px-3 py-2 text-sm bg-cue-100/50 border rounded-lg placeholder:text-cue-400 text-cue-900 focus:outline-none focus:ring-2 transition-colors ${
                   positionError
                     ? 'border-red-400 focus:ring-red-300'
-                    : 'border-amber-200 focus:ring-amber-300 focus:border-amber-300'
+                    : 'border-cue-200 focus:ring-cue-300 focus:border-cue-300'
                 }`}
               />
               {positionError && (
-                <p className="mt-1 text-xs text-red-500">{positionError}</p>
+                <p id="position-error" className="mt-1 text-xs text-red-600">{positionError}</p>
               )}
             </div>
           </div>
 
           {/* 岗位 JD（改为可选） */}
           <div>
-            <label className="flex items-center gap-1.5 text-xs font-medium text-amber-800 mb-2">
+            <label htmlFor="setup-jd" className="flex items-center gap-1.5 text-xs font-medium text-cue-800 mb-2">
               <FileText className="w-3.5 h-3.5" />
               岗位 JD
-              <span className="text-amber-400 text-[10px] ml-1">（可选，建议填写）</span>
+              <span className="text-cue-400 text-[10px] ml-1">（可选）</span>
             </label>
             <textarea
-              value={jd}
+              id="setup-jd" value={jd}
               onChange={(e) => setJd(e.target.value)}
               placeholder="请粘贴完整的岗位描述（Job Description）..."
-              rows={5}
-              className="w-full px-3 py-2 text-sm bg-amber-100/50 border border-amber-200 rounded-lg resize-none placeholder:text-amber-400 text-amber-900 focus:outline-none focus:ring-2 focus:ring-amber-300 focus:border-amber-300 transition-colors"
+              rows={3}
+              className="w-full px-3 py-2 text-sm bg-cue-100/50 border border-cue-200 rounded-lg resize-none placeholder:text-cue-400 text-cue-900 focus:outline-none focus:ring-2 focus:ring-cue-300 focus:border-cue-300 transition-colors"
             />
           </div>
 
           {/* 个人简历 */}
           <div>
-            <label className="flex items-center gap-1.5 text-xs font-medium text-amber-800 mb-2">
+            <label htmlFor="setup-resume" className="flex items-center gap-1.5 text-xs font-medium text-cue-800 mb-2">
               <FileText className="w-3.5 h-3.5" />
               个人简历
-              <span className="text-amber-400 text-[10px] ml-1">（可选，强烈建议填写）</span>
+              <span className="text-cue-400 text-[10px] ml-1">（可选）</span>
             </label>
             <textarea
-              value={resume}
+              id="setup-resume" value={resume}
               onChange={(e) => setResume(e.target.value)}
               placeholder="请粘贴你的简历内容（文字版）..."
-              rows={6}
-              className="w-full px-3 py-2 text-sm bg-amber-100/50 border border-amber-200 rounded-lg resize-none placeholder:text-amber-400 text-amber-900 focus:outline-none focus:ring-2 focus:ring-amber-300 focus:border-amber-300 transition-colors"
+              rows={4}
+              className="w-full px-3 py-2 text-sm bg-cue-100/50 border border-cue-200 rounded-lg resize-none placeholder:text-cue-400 text-cue-900 focus:outline-none focus:ring-2 focus:ring-cue-300 focus:border-cue-300 transition-colors"
             />
             <div className="mt-2 flex items-center gap-2 flex-wrap">
               <button
                 type="button"
                 onClick={handleImportResume}
-                disabled={isImportingResume}
-                className="flex items-center gap-1.5 px-2.5 py-1 text-xs bg-amber-100 text-amber-700 border border-amber-300 rounded-lg hover:bg-amber-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                disabled={isImportingResume || !isTauri()}
+                title={isTauri() ? '从文件导入简历' : '文件导入需使用桌面端'}
+                className="flex items-center gap-1.5 px-2.5 py-1 text-xs bg-cue-100 text-cue-700 border border-cue-300 rounded-lg hover:bg-cue-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {isImportingResume ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -219,7 +199,7 @@ export function InterviewSetupDialog({ isOpen, onClose, onSubmit, submitLabel = 
                 {isImportingResume ? '导入中...' : '导入 PDF / Markdown'}
               </button>
               {resume && !isImportingResume && (
-                <span className="text-[11px] text-amber-500">
+                <span className="text-[11px] text-cue-500">
                   已填入 {resume.length} 字符
                 </span>
               )}
@@ -229,36 +209,25 @@ export function InterviewSetupDialog({ isOpen, onClose, onSubmit, submitLabel = 
             )}
           </div>
 
-          {/* 提示文字 */}
-          <div className="text-xs text-amber-600/80 bg-amber-100/30 rounded-lg p-3">
-            <p>
-              <span className="font-medium">提示：</span>
-              填写目标公司、岗位和简历后，AI 将根据你的背景给出个性化回答，
-              并结合项目经历深入追问。岗位名称为必填。
-            </p>
-            <p className="mt-1 text-amber-500">
-              快捷键：Ctrl+Enter 开始面试，Esc 关闭
-            </p>
-          </div>
         </div>
 
         {/* 底部按钮 */}
-        <div className="flex items-center justify-end gap-2 p-4 border-t border-amber-200 flex-shrink-0">
+        <div className="flex items-center justify-end gap-2 p-4 border-t border-cue-200 flex-shrink-0">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-xs text-amber-700 hover:bg-amber-100 rounded-lg transition-colors"
+            className="px-4 py-2 text-xs text-cue-700 hover:bg-cue-100 rounded-lg transition-colors"
           >
             取消
           </button>
           <button
             onClick={handleSubmit}
-            className="px-4 py-2 text-xs bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-1.5"
+            className="px-4 py-2 text-xs bg-cue-600 text-white rounded-lg hover:bg-cue-700 transition-colors flex items-center gap-1.5"
           >
             <Briefcase className="w-3.5 h-3.5" />
             {submitLabel}
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

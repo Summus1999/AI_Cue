@@ -1,6 +1,7 @@
 // 快捷键设置面板组件
+import { PanelHeader } from './workspace/PanelHeader';
 import { useState, useEffect } from 'react';
-import { ArrowLeft, Edit3, Check, RotateCcw, AlertCircle } from 'lucide-react';
+import { Edit3, Check, RotateCcw, AlertCircle } from 'lucide-react';
 import { ShortcutConfig, DEFAULT_SHORTCUT_CONFIG, SHORTCUT_LABELS, loadConfig, saveConfig } from '../store/config';
 import { useShortcutRecorder, formatShortcutForDisplay } from '../hooks/useShortcutRecorder';
 import { updateShortcuts } from '../services/shortcutManager';
@@ -80,10 +81,6 @@ export function ShortcutSettingsPanel({ isOpen, onClose }: ShortcutSettingsPanel
       await updateShortcuts(shortcuts);
       
       setSaveStatus('saved');
-      setTimeout(() => {
-        setSaveStatus('idle');
-        onClose();
-      }, 500);
     } catch (err) {
       log.error('保存快捷键失败:', err);
       setSaveStatus('error');
@@ -91,32 +88,24 @@ export function ShortcutSettingsPanel({ isOpen, onClose }: ShortcutSettingsPanel
     }
   };
 
+  // 保存反馈显示期间仍可切换页面；离开面板时撤销自动返回。
+  useEffect(() => {
+    if (!isOpen || saveStatus !== 'saved') return;
+    const timer = setTimeout(onClose, 500);
+    return () => clearTimeout(timer);
+  }, [isOpen, saveStatus, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <div className="flex flex-col w-full h-full bg-amber-50 text-amber-900 overflow-hidden rounded-2xl">
-      {/* 标题栏 - 支持拖拽 */}
-      <div
-        data-tauri-drag-region
-        className="flex-shrink-0 flex items-center justify-between h-10 px-4 bg-amber-100/80 border-b border-amber-200 select-none"
-      >
-        <div className="flex items-center gap-2">
-          <button
-            onClick={onClose}
-            className="flex items-center justify-center w-6 h-6 rounded hover:bg-amber-200/50 transition-colors"
-            title="返回"
-          >
-            <ArrowLeft className="w-4 h-4 text-amber-700" />
-          </button>
-          <span className="text-xs font-medium text-amber-800 tracking-wide">快捷键设置</span>
-        </div>
-      </div>
+    <div className="panel-page">
+      <PanelHeader title="快捷键设置" onBack={onClose} />
 
       {/* 设置内容 */}
-      <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-6">
+      <div className="panel-scroll flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-6">
         {isLoading ? (
           <div className="flex items-center justify-center py-8">
-            <div className="w-5 h-5 border-2 border-amber-400 border-t-amber-700 rounded-full animate-spin" />
+            <div className="w-5 h-5 border-2 border-cue-400 border-t-cue-700 rounded-full animate-spin" />
           </div>
         ) : (
           <>
@@ -124,18 +113,18 @@ export function ShortcutSettingsPanel({ isOpen, onClose }: ShortcutSettingsPanel
             <div className="space-y-4">
               {(Object.keys(shortcuts) as Array<keyof ShortcutConfig>).map((key) => (
                 <div key={key} className="space-y-2">
-                  <label className="text-xs font-medium text-amber-700 uppercase tracking-wider">
+                  <label className="text-xs font-medium text-cue-700 uppercase tracking-wider">
                     {SHORTCUT_LABELS[key]}
                   </label>
                   <div className="flex items-center gap-2">
                     <div
                       className={`flex-1 flex items-center justify-between px-3 py-2.5 bg-white/80 border rounded-lg text-sm ${
                         editingKey === key && isRecording
-                          ? 'border-amber-500 ring-2 ring-amber-200'
-                          : 'border-amber-300'
+                          ? 'border-cue-500 ring-2 ring-cue-200'
+                          : 'border-cue-300'
                       }`}
                     >
-                      <span className={`font-mono ${editingKey === key && isRecording ? 'text-amber-500' : 'text-amber-900'}`}>
+                      <span className={`font-mono ${editingKey === key && isRecording ? 'text-cue-500' : 'text-cue-900'}`}>
                         {editingKey === key && isRecording
                           ? '按下快捷键...'
                           : formatShortcutForDisplay(shortcuts[key])}
@@ -146,8 +135,8 @@ export function ShortcutSettingsPanel({ isOpen, onClose }: ShortcutSettingsPanel
                       disabled={isRecording && editingKey !== key}
                       className={`flex items-center justify-center w-10 h-10 rounded-lg border transition-colors ${
                         editingKey === key && isRecording
-                          ? 'bg-amber-500 text-white border-amber-600'
-                          : 'bg-amber-100 text-amber-700 border-amber-300 hover:bg-amber-200'
+                          ? 'bg-cue-500 text-white border-cue-600'
+                          : 'bg-cue-100 text-cue-700 border-cue-300 hover:bg-cue-200'
                       } disabled:opacity-50 disabled:cursor-not-allowed`}
                       title="编辑快捷键"
                     >
@@ -163,9 +152,9 @@ export function ShortcutSettingsPanel({ isOpen, onClose }: ShortcutSettingsPanel
             </div>
 
             {/* 录入提示 */}
-            <div className="text-xs text-amber-600 bg-amber-100/50 rounded-lg px-3 py-2">
+            <div className="text-xs text-cue-600 bg-cue-100/50 rounded-lg px-3 py-2">
               {isRecording ? (
-                <span className="text-amber-700">请按下新的快捷键组合，按 Esc 取消</span>
+                <span className="text-cue-700">请按下新的快捷键组合，按 Esc 取消</span>
               ) : (
                 <span>点击编辑按钮后按下新的快捷键组合</span>
               )}
@@ -182,7 +171,7 @@ export function ShortcutSettingsPanel({ isOpen, onClose }: ShortcutSettingsPanel
             {/* 恢复默认按钮 */}
             <button
               onClick={handleResetToDefault}
-              className="flex items-center gap-2 text-xs text-amber-600 hover:text-amber-700 transition-colors"
+              className="flex items-center gap-2 text-xs text-cue-600 hover:text-cue-700 transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>恢复默认快捷键</span>
@@ -200,7 +189,7 @@ export function ShortcutSettingsPanel({ isOpen, onClose }: ShortcutSettingsPanel
       </div>
 
       {/* 底部保存按钮 */}
-      <div className="flex-shrink-0 p-4 border-t border-amber-200 bg-amber-100/50">
+      <div className="flex-shrink-0 p-4 border-t border-cue-200 bg-cue-100/50">
         <button
           onClick={handleSave}
           disabled={saveStatus === 'saving' || isRecording}
@@ -209,7 +198,7 @@ export function ShortcutSettingsPanel({ isOpen, onClose }: ShortcutSettingsPanel
               ? 'bg-green-100 text-green-700 border border-green-300'
               : saveStatus === 'error'
               ? 'bg-red-100 text-red-600 border border-red-300'
-              : 'bg-amber-600 text-white border border-amber-700 hover:bg-amber-700 disabled:opacity-50'
+              : 'bg-cue-600 text-white border border-cue-700 hover:bg-cue-700 disabled:opacity-50'
           }`}
         >
           {saveStatus === 'saving' ? (

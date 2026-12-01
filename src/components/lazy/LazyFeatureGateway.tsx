@@ -15,7 +15,7 @@ interface LoadingFallbackProps {
 export function LoadingFallback({ message = '加载中...' }: LoadingFallbackProps) {
   return (
     <div className="flex items-center justify-center h-full">
-      <div className="text-amber-600/60 text-sm animate-pulse">
+      <div className="text-cue-600/60 text-sm animate-pulse">
         {message}
       </div>
     </div>

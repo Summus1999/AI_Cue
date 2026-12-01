@@ -8,6 +8,11 @@ export default {
   theme: {
     extend: {
       colors: {
+        cue: {
+          50: "#f6f8fb", 100: "#edf2fa", 200: "#dce3ee", 300: "#b4c3da",
+          400: "#647790", 500: "#526982", 600: "#345dc6", 700: "#294ba1",
+          800: "#2c405e", 900: "#1b2a44", 950: "#101c32",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

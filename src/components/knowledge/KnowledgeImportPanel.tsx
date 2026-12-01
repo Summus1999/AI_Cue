@@ -102,9 +102,9 @@ function statusClassName(status: ImportRow['status']): string {
     case 'running':
       return 'bg-blue-100 text-blue-700 border border-blue-200';
     case 'queued':
-      return 'bg-amber-100 text-amber-700 border border-amber-200';
+      return 'bg-cue-100 text-cue-700 border border-cue-200';
     default:
-      return 'bg-amber-100 text-amber-700 border border-amber-200';
+      return 'bg-cue-100 text-cue-700 border border-cue-200';
   }
 }
 
@@ -332,21 +332,21 @@ export function KnowledgeImportPanel({
   const isDisabled = !knowledgeBaseId;
 
   return (
-    <section className="rounded-2xl border border-amber-200 bg-white/80 p-5 shadow-sm">
+    <section className="rounded-2xl border border-cue-200 bg-white/80 p-5 shadow-sm">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h3 className="text-sm font-semibold text-amber-900">导入文档</h3>
-          <p className="mt-1 text-sm text-amber-700/80">
+          <h3 className="text-sm font-semibold text-cue-900">导入文档</h3>
+          <p className="mt-1 text-sm text-cue-700/80">
             选择本地文件并导入当前知识库，界面会立即创建状态行，并持续显示解析、分块、向量化和收尾阶段进度。
           </p>
-          <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-amber-700/80">
-            <span className="rounded-full bg-amber-50 px-2 py-1">
+          <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-cue-700/80">
+            <span className="rounded-full bg-cue-50 px-2 py-1">
               目标知识库：{knowledgeBaseName || '未选择'}
             </span>
-            <span className="rounded-full bg-amber-50 px-2 py-1">
+            <span className="rounded-full bg-cue-50 px-2 py-1">
               OCR：{enableOcr ? '已启用' : '未启用'}
             </span>
-            <span className="rounded-full bg-amber-50 px-2 py-1">
+            <span className="rounded-full bg-cue-50 px-2 py-1">
               支持逐个顺序导入
             </span>
           </div>
@@ -357,7 +357,7 @@ export function KnowledgeImportPanel({
             type="button"
             onClick={handleChooseFiles}
             disabled={isDisabled || isChoosingFiles || isSubmitting}
-            className="flex items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-100 px-4 py-2.5 text-sm font-medium text-amber-800 transition-colors hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center justify-center gap-2 rounded-xl border border-cue-300 bg-cue-100 px-4 py-2.5 text-sm font-medium text-cue-800 transition-colors hover:bg-cue-200 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isChoosingFiles ? (
               <LoaderCircle className="w-4 h-4 animate-spin" />
@@ -370,7 +370,7 @@ export function KnowledgeImportPanel({
             type="button"
             onClick={handleImport}
             disabled={isDisabled || selectedPaths.length === 0 || isSubmitting}
-            className="rounded-xl border border-amber-700 bg-amber-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-xl border border-cue-700 bg-cue-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-cue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isSubmitting ? '导入中...' : `导入选中${selectedPaths.length > 0 ? ` (${selectedPaths.length})` : ''}`}
           </button>
@@ -378,19 +378,19 @@ export function KnowledgeImportPanel({
       </div>
 
       {isDisabled && (
-        <div className="mt-4 rounded-xl border border-dashed border-amber-300 bg-amber-50/70 px-4 py-4 text-sm text-amber-700/80">
+        <div className="mt-4 rounded-xl border border-dashed border-cue-300 bg-cue-50/70 px-4 py-4 text-sm text-cue-700/80">
           当前没有可用的目标知识库。请先在上方新建一个知识库，再选择文件开始导入。
         </div>
       )}
 
       {!isDisabled && selectedPaths.length > 0 && (
-        <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+        <div className="mt-4 rounded-2xl border border-cue-200 bg-cue-50/70 p-4">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-medium text-amber-900">待导入文件</p>
+            <p className="text-sm font-medium text-cue-900">待导入文件</p>
             <button
               type="button"
               onClick={() => setSelectedPaths([])}
-              className="text-xs text-amber-700 transition-colors hover:text-amber-900"
+              className="text-xs text-cue-700 transition-colors hover:text-cue-900"
             >
               清空
             </button>
@@ -399,7 +399,7 @@ export function KnowledgeImportPanel({
             {selectedPaths.map((path) => (
               <span
                 key={path}
-                className="max-w-full rounded-full bg-white px-3 py-1 text-xs text-amber-800"
+                className="max-w-full rounded-full bg-white px-3 py-1 text-xs text-cue-800"
                 title={path}
               >
                 {extractFileName(path)}
@@ -416,11 +416,11 @@ export function KnowledgeImportPanel({
         </div>
       )}
 
-      <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50/40 p-4">
+      <div className="mt-4 rounded-2xl border border-cue-200 bg-cue-50/40 p-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h4 className="text-sm font-semibold text-amber-900">导入状态</h4>
-            <p className="mt-1 text-xs text-amber-700/75">
+            <h4 className="text-sm font-semibold text-cue-900">导入状态</h4>
+            <p className="mt-1 text-xs text-cue-700/75">
               这里会保留最近的导入任务，失败任务不会被静默吞掉。
             </p>
           </div>
@@ -432,7 +432,7 @@ export function KnowledgeImportPanel({
         </div>
 
         {importRows.length === 0 ? (
-          <div className="mt-4 rounded-xl border border-dashed border-amber-300 bg-white/70 px-4 py-6 text-center text-sm text-amber-700/80">
+          <div className="mt-4 rounded-xl border border-dashed border-cue-300 bg-white/70 px-4 py-6 text-center text-sm text-cue-700/80">
             还没有导入记录。选择文件后，这里会先出现乐观状态行，再逐步更新为真实阶段进度。
           </div>
         ) : (
@@ -445,14 +445,14 @@ export function KnowledgeImportPanel({
                   className={`rounded-2xl border px-4 py-4 ${
                     row.status === 'failed'
                       ? 'border-red-200 bg-red-50/70'
-                      : 'border-amber-200 bg-white/80'
+                      : 'border-cue-200 bg-white/80'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-amber-950">{row.fileName}</p>
+                      <p className="truncate text-sm font-medium text-cue-950">{row.fileName}</p>
                       {row.sourcePath && (
-                        <p className="mt-1 truncate text-xs text-amber-700/70" title={row.sourcePath}>
+                        <p className="mt-1 truncate text-xs text-cue-700/70" title={row.sourcePath}>
                           {row.sourcePath}
                         </p>
                       )}
@@ -462,23 +462,23 @@ export function KnowledgeImportPanel({
                     </span>
                   </div>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-amber-700/80">
-                    <span className="rounded-full bg-amber-50 px-2 py-1">阶段：{stageLabel(row.stage)}</span>
-                    <span className="rounded-full bg-amber-50 px-2 py-1">
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-cue-700/80">
+                    <span className="rounded-full bg-cue-50 px-2 py-1">阶段：{stageLabel(row.stage)}</span>
+                    <span className="rounded-full bg-cue-50 px-2 py-1">
                       进度：{row.current}/{row.total}
                     </span>
                     {row.chunkCount !== null && (
-                      <span className="rounded-full bg-amber-50 px-2 py-1">{row.chunkCount} 个 chunk</span>
+                      <span className="rounded-full bg-cue-50 px-2 py-1">{row.chunkCount} 个 chunk</span>
                     )}
                     {row.embeddingCount !== null && (
-                      <span className="rounded-full bg-amber-50 px-2 py-1">{row.embeddingCount} 个 embedding</span>
+                      <span className="rounded-full bg-cue-50 px-2 py-1">{row.embeddingCount} 个 embedding</span>
                     )}
                     {row.isOptimistic && (
-                      <span className="rounded-full bg-amber-100 px-2 py-1 text-amber-700">乐观状态</span>
+                      <span className="rounded-full bg-cue-100 px-2 py-1 text-cue-700">乐观状态</span>
                     )}
                   </div>
 
-                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-amber-100">
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-cue-100">
                     <div
                       className={`h-full rounded-full transition-[width] duration-300 ${
                         row.status === 'failed'
@@ -486,7 +486,7 @@ export function KnowledgeImportPanel({
                           : row.status === 'completed'
                             ? 'bg-emerald-500'
                             : row.status === 'queued'
-                              ? 'bg-amber-400'
+                              ? 'bg-cue-400'
                               : 'bg-blue-500'
                       }`}
                       style={{ width: `${percent}%` }}
@@ -494,7 +494,7 @@ export function KnowledgeImportPanel({
                   </div>
 
                   <div className="mt-3 flex items-start justify-between gap-3 text-xs">
-                    <div className="flex items-start gap-2 text-amber-800">
+                    <div className="flex items-start gap-2 text-cue-800">
                       {row.status === 'completed' ? (
                         <Check className="mt-0.5 w-3.5 h-3.5 flex-shrink-0 text-emerald-600" />
                       ) : row.status === 'failed' ? (
@@ -502,11 +502,11 @@ export function KnowledgeImportPanel({
                       ) : row.status === 'running' ? (
                         <LoaderCircle className="mt-0.5 w-3.5 h-3.5 flex-shrink-0 animate-spin text-blue-600" />
                       ) : (
-                        <Clock3 className="mt-0.5 w-3.5 h-3.5 flex-shrink-0 text-amber-600" />
+                        <Clock3 className="mt-0.5 w-3.5 h-3.5 flex-shrink-0 text-cue-600" />
                       )}
                       <span className="break-words">{row.message}</span>
                     </div>
-                    <span className="whitespace-nowrap text-amber-700/70">{percent}%</span>
+                    <span className="whitespace-nowrap text-cue-700/70">{percent}%</span>
                   </div>
                 </article>
               );
